@@ -1,5 +1,8 @@
 "use client";
 
+import { useNewsletterConsent } from "@/src/components/compliance/CookieConsentGate";
+import { NewsletterConsentFallback } from "@/src/components/newsletter/NewsletterConsentFallback";
+
 import { useEffect, useRef, useState } from "react";
 
 import {
@@ -13,12 +16,13 @@ const FORM_EMBED_ID = "muvilx2vdypyyvwg077";
 const FORM_URL = `https://stats.sender.net/forms/${FORM_ID}/view`;
 
 export function MoneySavingGuideSignup() {
+  const newsletterEnabled = useNewsletterConsent();
   const mountRef = useRef<HTMLDivElement>(null);
   const [state, setState] = useState<"loading" | "loaded" | "error">("loading");
 
   useEffect(() => {
     const mount = mountRef.current;
-    if (!mount) return;
+    if (!mount || !newsletterEnabled) return;
 
     let requested = false;
     let formDocument: Document | null = null;
@@ -100,7 +104,7 @@ export function MoneySavingGuideSignup() {
       window.removeEventListener(SENDER_FORMS_READY_EVENT, render);
       window.removeEventListener("onSenderFormsLoaded", render);
     };
-  }, []);
+  }, [newsletterEnabled]);
 
   return (
     <section aria-labelledby="money-saving-signup-title" className="my-12 border-y border-[#d8c9a7]/20 bg-[#081116] px-5 py-8 sm:px-8 sm:py-10">
@@ -112,10 +116,11 @@ export function MoneySavingGuideSignup() {
         Get the free Norway Money-Saving Guide by email — practical local advice
         for saving on food, transport, ferries, accommodation and everyday travel in Norway.
       </p>
-      <div ref={mountRef} data-sender-form-id={FORM_EMBED_ID} className="sender-form-field mt-6 min-w-0" style={{ textAlign: "left" }} />
+      <div ref={mountRef} data-sender-form-id={newsletterEnabled ? FORM_EMBED_ID : undefined} className="sender-form-field mt-6 min-w-0" style={{ textAlign: "left" }} />
+      {!newsletterEnabled ? <NewsletterConsentFallback href={FORM_URL} /> : null}
       <div role="status" className="mt-3 text-sm text-[#f4efe2]/75">
-        {state === "loading" ? "Loading the email form…" : null}
-        {state === "error" ? <>The form is taking longer to load. <a href={FORM_URL} className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d8c9a7]">Open the guide signup form</a>.</> : null}
+        {newsletterEnabled && state === "loading" ? "Loading the email form…" : null}
+        {newsletterEnabled && state === "error" ? <>The form is taking longer to load. <a href={FORM_URL} className="rounded-sm focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#d8c9a7]">Open the guide signup form</a>.</> : null}
       </div>
       <p className="!text-sm">
         Confirm your email address to receive the guide. Read our <a href="/privacy">Privacy Policy</a>.

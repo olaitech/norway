@@ -1,5 +1,8 @@
 "use client";
 
+import { useNewsletterConsent } from "@/src/components/compliance/CookieConsentGate";
+import { NewsletterConsentFallback } from "@/src/components/newsletter/NewsletterConsentFallback";
+
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
@@ -31,6 +34,7 @@ function isSenderFormInstance(formId: string) {
 }
 
 export function NewsletterSignupSection() {
+  const newsletterEnabled = useNewsletterConsent();
   const pathname = usePathname();
   const isHidden = HIDDEN_PATHS.has(pathname);
   const formMountRef = useRef<HTMLDivElement>(null);
@@ -387,6 +391,7 @@ export function NewsletterSignupSection() {
     const senderForms = window.senderForms;
 
     if (
+      !newsletterEnabled ||
       isHidden ||
       !formMountRef.current ||
       !window.senderFormsLoaded ||
@@ -420,10 +425,10 @@ export function NewsletterSignupSection() {
       formRenderRequestedRef.current = false;
       setFormState("error");
     }
-  }, [configureSenderForm, isHidden]);
+  }, [configureSenderForm, isHidden, newsletterEnabled]);
 
   useEffect(() => {
-    if (isHidden) {
+    if (isHidden || !newsletterEnabled) {
       return;
     }
 
@@ -477,7 +482,7 @@ export function NewsletterSignupSection() {
         handleSenderFormsReady,
       );
     };
-  }, [configureSenderForm, isHidden, renderSenderForm]);
+  }, [configureSenderForm, isHidden, newsletterEnabled, renderSenderForm]);
 
   if (isHidden) {
     return null;
@@ -514,10 +519,12 @@ export function NewsletterSignupSection() {
             ref={formMountRef}
             style={{ textAlign: "left" }}
             className="sender-form-field min-w-0"
-            data-sender-form-id={SENDER_FORM_ID}
+            data-sender-form-id={newsletterEnabled ? SENDER_FORM_ID : undefined}
           />
 
-          {formState === "loading" ? (
+          {!newsletterEnabled ? <NewsletterConsentFallback href="https://stats.sender.net/forms/en5yAD/view" /> : null}
+
+          {newsletterEnabled && formState === "loading" ? (
             <p
               aria-live="polite"
               className="py-2 text-sm font-light text-[#f4efe2]/58"
@@ -526,7 +533,7 @@ export function NewsletterSignupSection() {
             </p>
           ) : null}
 
-          {formState === "error" ? (
+          {newsletterEnabled && formState === "error" ? (
             <div
               aria-live="polite"
               className="flex flex-col gap-3 py-1 sm:flex-row sm:items-center sm:justify-between"

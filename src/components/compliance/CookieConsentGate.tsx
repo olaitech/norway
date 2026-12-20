@@ -3,7 +3,14 @@
 import { Analytics } from "@vercel/analytics/next";
 import { ArrowUpRight } from "lucide-react";
 import Link from "next/link";
-import { useEffect, useState } from "react";
+import Script from "next/script";
+import {
+  createContext,
+  type ReactNode,
+  useContext,
+  useEffect,
+  useState,
+} from "react";
 
 import {
   COOKIE_CONSENT_CHANGE_EVENT,
@@ -13,6 +20,21 @@ import {
   type CookieConsentPreferences,
   writeCookieConsentPreferences,
 } from "@/src/lib/compliance/cookie-consent";
+
+const NewsletterConsentContext = createContext(false);
+
+export function useNewsletterConsent() {
+  return useContext(NewsletterConsentContext);
+}
+
+function hasWithdrawnConsent(
+  previous: CookieConsentPreferences | null,
+  next: CookieConsentPreferences | null,
+) {
+  return (["analytics", "newsletter", "marketing"] as const).some(
+    (category) => previous?.[category] && !next?.[category],
+  );
+}
 
 function CookieConsentBanner({
   onAccept,
@@ -38,7 +60,10 @@ function CookieConsentBanner({
             <p className="mt-3 max-w-2xl text-sm font-light leading-[1.8] text-[#f4efe2]/66 sm:text-base">
               Trips Norway uses only the storage needed to remember this
               preference and newsletter-dialog choices unless you allow
-              optional analytics. The newsletter form is provided by Sender.
+              optional services. Analytics (Vercel), embedded newsletter forms
+              (Sender, including form visits and Google Fonts), and affiliate
+              marketing (eBay, including impression tracking) are separate choices.
+              Hosted signup links remain available without enabling embeds.
             </p>
           </div>
 
@@ -71,34 +96,41 @@ function CookieConsentBanner({
   );
 }
 
-export function CookieConsentGate() {
+export function CookieConsentGate({
+  children,
+}: {
+  children: ReactNode;
+}) {
   const [preferences, setPreferences] = useState<CookieConsentPreferences | null>(
     null,
   );
   const [hasLoaded, setHasLoaded] = useState(false);
 
   useEffect(() => {
-    const syncPreferences = () => {
-      setPreferences(readCookieConsentPreferences());
+    let previous = readCookieConsentPreferences();
+    const applyPreferences = (next: CookieConsentPreferences | null) => {
+      if (hasWithdrawnConsent(previous, next)) {
+        // Unmounting a script cannot stop its timers, listeners or pending work.
+        // A new document starts with the saved, reduced permissions instead.
+        window.location.reload();
+        return;
+      }
+      previous = next;
+      setPreferences(next);
       setHasLoaded(true);
+    };
+    const syncPreferences = () => {
+      applyPreferences(readCookieConsentPreferences());
     };
 
     syncPreferences();
 
     const handleConsentChange = (event: Event) => {
       const customEvent = event as CustomEvent<CookieConsentChangeDetail>;
-      const nextPreferences = customEvent.detail?.preferences;
-
-      if (nextPreferences) {
-        setPreferences(nextPreferences);
-        setHasLoaded(true);
-        return;
-      }
-
-      syncPreferences();
+      applyPreferences(customEvent.detail?.preferences ?? null);
     };
     const handleStorage = (event: StorageEvent) => {
-      if (event.key !== COOKIE_CONSENT_STORAGE_KEY) {
+      if (event.key !== null && event.key !== COOKIE_CONSENT_STORAGE_KEY) {
         return;
       }
 
@@ -119,8 +151,10 @@ export function CookieConsentGate() {
 
   const handleAccept = () => {
     const nextPreferences: CookieConsentPreferences = {
-      version: 1,
+      version: 2,
       analytics: true,
+      newsletter: true,
+      marketing: true,
     };
 
     setPreferences(nextPreferences);
@@ -129,8 +163,10 @@ export function CookieConsentGate() {
 
   const handleReject = () => {
     const nextPreferences: CookieConsentPreferences = {
-      version: 1,
+      version: 2,
       analytics: false,
+      newsletter: false,
+      marketing: false,
     };
 
     setPreferences(nextPreferences);
@@ -138,11 +174,27 @@ export function CookieConsentGate() {
   };
 
   return (
-    <>
+    <NewsletterConsentContext.Provider value={Boolean(preferences?.newsletter)}>
+      {children}
       {preferences?.analytics ? <Analytics /> : null}
+      {preferences?.newsletter ? (
+        <Script id="sender-universal" src="/scripts/sender-init.js" strategy="afterInteractive" />
+      ) : null}
+      {preferences?.marketing ? (
+        <>
+          <Script id="epn-smart-links-config" strategy="afterInteractive">
+            {`window._epn = { campaign: 5339218147, smartPopover: false };`}
+          </Script>
+          <Script
+            id="epn-smart-links"
+            src="https://epnt.ebay.com/static/epn-smart-tools.js"
+            strategy="afterInteractive"
+          />
+        </>
+      ) : null}
       {hasLoaded && preferences === null ? (
         <CookieConsentBanner onAccept={handleAccept} onReject={handleReject} />
       ) : null}
-    </>
+    </NewsletterConsentContext.Provider>
   );
 }
