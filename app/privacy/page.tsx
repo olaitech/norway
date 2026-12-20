@@ -31,11 +31,15 @@ const privacySections = [
   },
   {
     title: "Maps and external services",
-    text: "The map page can request tiles from OpenStreetMap-style services when you open it. The newsletter signup form is embedded from Sender, which handles its validation, subscription and delivery. Outbound links to Google Maps, TikTok and similar services open on those sites instead of embedding their players here.",
+    text: "The map page can request tiles from OpenStreetMap-style services when you open it. Embedded Sender forms load only when you allow them, including form-visit requests and Google Fonts. Hosted signup links remain available without enabling embeds. Sender handles signup validation, subscription and delivery when you choose to sign up. Outbound links to Google Maps, TikTok and similar services open on those sites instead of embedding their players here.",
+  },
+  {
+    title: "Optional affiliate marketing",
+    text: "eBay Smart Links and impression tracking pixels load only when you allow eBay marketing. Ordinary affiliate links remain available without that permission. Following an external link takes you to that provider and its privacy practices.",
   },
   {
     title: "Your choices",
-    text: "You can reject optional analytics, change that choice later in privacy settings, or ask for the information you have sent directly to be corrected or deleted where that is practical.",
+    text: "You can choose analytics, embedded newsletter forms and eBay marketing separately in privacy settings. Withdrawing an active permission reloads the page to stop that service; it does not retract information already sent. You can change your choices later, or ask for the information you have sent directly to be corrected or deleted where that is practical.",
   },
 ] as const;
 

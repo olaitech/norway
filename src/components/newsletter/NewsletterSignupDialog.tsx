@@ -1,5 +1,10 @@
 "use client";
 
+import "./newsletter-dialog.css";
+
+import { useNewsletterConsent } from "@/src/components/compliance/CookieConsentGate";
+import { NewsletterConsentFallback } from "@/src/components/newsletter/NewsletterConsentFallback";
+
 import { Check, X } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -131,6 +136,7 @@ function useHasMounted() {
 }
 
 export function NewsletterSignupDialog() {
+  const newsletterEnabled = useNewsletterConsent();
   const pathname = usePathname();
   const isEligible = isEligiblePath(pathname);
   const dialogRef = useRef<HTMLDialogElement>(null);
@@ -229,6 +235,7 @@ export function NewsletterSignupDialog() {
     const senderForms = window.senderForms;
 
     if (
+      !newsletterEnabled ||
       !isOpen ||
       !formMountRef.current ||
       !window.senderFormsLoaded ||
@@ -264,7 +271,7 @@ export function NewsletterSignupDialog() {
       formRenderRequestedRef.current = false;
       setFormState("error");
     }
-  }, [isOpen, markFormAsLoaded]);
+  }, [isOpen, markFormAsLoaded, newsletterEnabled]);
 
   useEffect(() => {
     if (!isDebugMode && !isEligible && dialogRef.current?.open) {
@@ -350,7 +357,7 @@ export function NewsletterSignupDialog() {
   }, [isDebugMode, tryToOpen]);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen || !newsletterEnabled) {
       return;
     }
 
@@ -408,7 +415,7 @@ export function NewsletterSignupDialog() {
         handleSenderFormsReady,
       );
     };
-  }, [isOpen, markFormAsLoaded, renderSenderForm]);
+  }, [isOpen, markFormAsLoaded, newsletterEnabled, renderSenderForm]);
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -464,36 +471,7 @@ export function NewsletterSignupDialog() {
 
   return (
     <>
-      <style>{`
-        .newsletter-signup-dialog {
-          opacity: 0;
-          transform: translateY(8px) scale(0.99);
-          transition:
-            opacity 180ms ease-out,
-            transform 180ms ease-out;
-        }
 
-        .newsletter-signup-dialog[open] {
-          opacity: 1;
-          transform: translateY(0) scale(1);
-        }
-
-        .newsletter-signup-dialog::backdrop {
-          background: rgba(2, 7, 9, 0.82);
-          backdrop-filter: blur(6px);
-        }
-
-        body:has([aria-label="Cookie consent"]) .newsletter-debug-trigger {
-          bottom: auto;
-          top: 6rem;
-        }
-
-        @media (prefers-reduced-motion: reduce) {
-          .newsletter-signup-dialog {
-            transition: none;
-          }
-        }
-      `}</style>
 
       <dialog
         id="newsletter-signup-dialog"
@@ -530,7 +508,7 @@ export function NewsletterSignupDialog() {
               className="absolute inset-0 bg-[linear-gradient(180deg,rgba(7,20,24,0.04),rgba(7,20,24,0.48))] md:bg-[linear-gradient(90deg,rgba(7,20,24,0.03),rgba(7,20,24,0.34))]"
             />
             <p className="absolute bottom-4 left-5 right-5 text-[0.58rem] font-medium uppercase tracking-[0.28em] text-[#fff8e8]/78 md:bottom-6 md:left-6">
-              Helgeland · Northern Norway
+              Helgeland Ãƒâ€šÃ‚Â· Northern Norway
             </p>
           </div>
 
@@ -586,7 +564,9 @@ export function NewsletterSignupDialog() {
             </ul>
 
             <p className="mt-5 text-sm font-light leading-relaxed text-[#f4efe2]/72">
-              Enter your email address to receive the free itinerary.
+              {newsletterEnabled
+                ? "Enter your email address to receive the free itinerary."
+                : "Open the hosted signup form to receive the free itinerary."}
             </p>
 
             <div className="mt-3 min-w-0 rounded-[1rem] border border-[#d8c9a7]/14 bg-white/[0.035] p-3 sm:p-4">
@@ -594,19 +574,21 @@ export function NewsletterSignupDialog() {
                 ref={formMountRef}
                 style={{ textAlign: "left" }}
                 className="sender-form-field"
-                data-sender-form-id={SENDER_FORM_ID}
+                data-sender-form-id={newsletterEnabled ? SENDER_FORM_ID : undefined}
               />
 
-              {formState === "idle" || formState === "loading" ? (
+              {!newsletterEnabled ? <NewsletterConsentFallback href="https://stats.sender.net/forms/en5yAD/view" /> : null}
+
+              {newsletterEnabled && (formState === "idle" || formState === "loading") ? (
                 <p
                   aria-live="polite"
                   className="py-1 text-sm font-light text-[#f4efe2]/58"
                 >
-                  Loading the email form…
+                  Loading the email formÃƒÂ¢Ã¢â€šÂ¬Ã‚Â¦
                 </p>
               ) : null}
 
-              {formState === "error" ? (
+              {newsletterEnabled && formState === "error" ? (
                 <div
                   aria-live="polite"
                   className="flex flex-col gap-3 py-1 sm:flex-row sm:items-center sm:justify-between"

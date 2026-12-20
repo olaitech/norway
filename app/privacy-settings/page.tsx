@@ -24,9 +24,14 @@ const settings = [
     text: "Vercel Analytics stays off until you allow it. If you change your mind later, you can update that choice here without changing the rest of the site.",
   },
   {
+    title: "Embedded newsletter forms and marketing",
+    status: "Separate choices",
+    text: "Sender forms, including form visits and Google Fonts, and eBay Smart Links with impression tracking each need their own permission. Hosted signup links and ordinary affiliate links remain available without enabling them.",
+  },
+  {
     title: "Change later",
     status: "Local only",
-    text: "The preference is stored in your browser, not in a user account. If you clear the saved choice, the banner will appear again on the next visit.",
+    text: "Preferences are stored in your browser, not in a user account. Withdrawing an active permission reloads the page to stop its scripts; it cannot retract information already sent. If you clear the saved choice, the banner will appear again on the next visit.",
   },
 ] as const;
 
@@ -35,7 +40,7 @@ export default function PrivacySettingsPage() {
     <InfoPageShell
       eyebrow="Privacy center"
       title="Privacy settings"
-      intro="Use this small local settings page to allow or reject optional analytics. It keeps the choice in your browser and leaves the editorial site itself untouched."
+      intro="Use this small local settings page to choose analytics, embedded newsletter forms and eBay marketing separately. It keeps the choice in your browser and leaves the editorial site itself untouched."
       actions={[
         { label: "Privacy policy", href: "/privacy" },
         { label: "Cookies", href: "/cookies" },
@@ -51,7 +56,7 @@ export default function PrivacySettingsPage() {
             Minimal by design.
           </h2>
           <p className="mt-6 text-sm font-light leading-[1.85] text-[#f4efe2]/66 sm:text-base">
-            The site is built to stay light. Optional analytics can be switched
+            The site is built to stay light. Optional services can be switched
             on or off here, and nothing else in the editorial layout depends on
             that choice.
           </p>

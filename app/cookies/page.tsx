@@ -23,11 +23,15 @@ const cookieSections = [
   },
   {
     title: "Maps and external content",
-    text: "The map page can request OpenStreetMap-style tiles when you open it. The newsletter form is embedded from Sender and may use its own technical storage when loaded. The site does not currently embed YouTube or TikTok players, and outbound links open those services separately.",
+    text: "The map page can request OpenStreetMap-style tiles when you open it. Sender embeds stay off unless you allow embedded forms. When enabled, Sender loads form-visit requests and Google Fonts and may use its own storage. Hosted signup links remain available separately. The site does not currently embed YouTube or TikTok players, and outbound links open those services separately.",
+  },
+  {
+    title: "Optional eBay marketing",
+    text: "eBay Smart Links and impression tracking pixels stay off unless you allow eBay marketing. Ordinary affiliate links do not require that permission. Analytics permission does not enable marketing or newsletter embeds.",
   },
   {
     title: "Change preferences",
-    text: "You can change your choice at any time from the privacy settings page. You can also clear this site's stored preference in your browser if you want the banner to appear again.",
+    text: "You can change your choices at any time from the privacy settings page. Turning off an active optional service reloads the page to stop its scripts; this does not retract information already sent. You can also clear this site's stored preference in your browser if you want the banner to appear again.",
   },
 ] as const;
 
@@ -36,7 +40,7 @@ export default function CookiesPage() {
     <InfoPageShell
       eyebrow="Cookies"
       title="Cookies and local storage"
-      intro="This site keeps its storage light. It only remembers the choice you make about optional analytics and uses the minimum necessary technical storage to stay usable."
+      intro="This site keeps its storage light. It remembers your separate choices for analytics, embedded newsletter forms and eBay marketing and uses the minimum necessary technical storage to stay usable."
       actions={[
         { label: "Privacy policy", href: "/privacy" },
         { label: "Privacy settings", href: "/privacy-settings" },
@@ -62,10 +66,10 @@ export default function CookiesPage() {
             Quick note
           </p>
           <h2 className="mt-5 font-serif text-[clamp(1.85rem,3.4vw,3rem)] font-normal leading-[0.98] tracking-[-0.04em]">
-            Nothing heavy is loaded by default.
+            Optional tracking stays off by default.
           </h2>
           <p className="mt-5 max-w-3xl text-sm font-light leading-[1.85] text-[#f4efe2]/66 sm:text-base">
-            If you want to review the optional analytics choice, use the
+            If you want to review your optional service choices, use the
             privacy settings page. If you prefer, you can also clear this site
             from your browser storage and start again on the next visit.
           </p>
