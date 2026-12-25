@@ -162,6 +162,38 @@ The route hub is canonical at `/routes`; legacy aliases such as
 `/norway-road-trip-routes` and `/routes/helgeland-coastal-route` should stay
 in the redirect table, not the live inventory.
 
+### Planned trip planner architecture (not implemented by this document)
+
+- `/map` remains the canonical, indexable entry point. Keep the existing
+  accessible public route/destination discovery and planning links while
+  developing the detailed map and planner in small, reversible changes.
+- Keep the existing App Router route and server-rendered explanatory content;
+  isolate the interactive client map and route controls. Refactor existing
+  components only as needed, with separate UI, route calculation, filters
+  and normalized data/provider adapters. Do not assume a specific replacement
+  for existing Leaflet until the feasibility phase is approved.
+- Fetch map features by viewport/zoom or bounded route corridor, with
+  appropriate clustering, limits, attribution and caching. Separate basemap,
+  geocoding, routing, live travel feeds and POI data providers so outages and
+  provider replacement do not unnecessarily break the whole experience.
+- Validate untrusted provider data; retain coordinate/source provenance,
+  freshness, coverage, errors and uncertainty. Use server-only credentials
+  for restricted APIs and enforce quotas and safe degradation.
+- Keep interactive state out of the indexable URL surface. If deep links or
+  shared plans are added, use a deliberate design that avoids unlimited
+  indexable filter/route combinations, protects private plans, applies
+  access checks and keeps transient URLs out of sitemaps. Do not block
+  rendering assets or assume robots.txt is access control.
+- Existing routes and guides (especially Helgeland, ferry, driving, hiking,
+  budget and destination content) should link contextually to the map and
+  applicable stops. Link back to those canonical guides from real map
+  details. No new near-duplicate landing pages for arbitrary map points,
+  route pairs or filters.
+- Preserve responsive design, mobile accessibility, consent/security,
+  crawlability and the cinematic editorial identity outside (and around)
+  the readable map. See [next-steps.md](./next-steps.md) for the delivery
+  phases and [seo-pages.md](./seo-pages.md) for the release policy.
+
 ## Current Content Architecture
 
 - Page layouts are defined in App Router route files.
