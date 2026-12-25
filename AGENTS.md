@@ -88,6 +88,28 @@ Before large code changes, read:
 - `docs/agents/engineering-minimal-change-engineer.md`
 - `docs/agents/engineering-code-reviewer.md`
 
+## Upcoming trip planner and sustainable SEO
+
+Before starting any substantial map, routing or travel-planning task, read:
+
+- `docs/project-vision.md` (December 2026 product direction)
+- `docs/next-steps.md` (phased trip planner plan; Phase 0 first)
+- `docs/seo-pages.md` (standing quality and release policy)
+- `docs/site-structure.md` (canonical URL and planner architecture)
+- Relevant UX, design, engineering and security guidance listed above.
+
+Preserve `/map` as the existing canonical public map page. Start with the
+baseline audit and data/provider feasibility review; Helgeland/Fv17 is the
+proposed pilot. Do not replace the map engine, add paid
+services, create indexable route/filter combinations, scale AI-generated
+content or change SEO infrastructure before the relevant scope and evidence
+have been reviewed. Prioritise truthful and independently useful functionality,
+human-reviewed editorial quality, mobile accessibility, reliable source data
+and predictable operating costs. Do not treat the roadmap as authorization
+to implement, push, merge or deploy. The SEO safeguards apply to future
+content and product work; do not invent rankings, traffic figures or
+causes of algorithmic losses.
+
 ## Current SEO/AEO foundation
 
 The SEO/AEO foundation is already implemented. Do not redo it unless explicitly requested.
