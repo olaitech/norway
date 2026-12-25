@@ -120,6 +120,43 @@ Search visibility is not a side effect. It is a core distribution strategy.
 
 ---
 
+### Product direction: a usable travel planner (December 2026)
+
+The interactive map at `/map` is a priority for the next major product
+initiative. A review of early Search Console data showed unusually strong
+interest in the existing map, including road-map and road-trip-related
+queries. This is a directional signal, not proof of demand for any individual
+feature; validate it against a fuller export and real product usage. Keep
+granular private analytics out of the public repository.
+
+The next evolution is an independent, Norway-specific trip planning tool:
+discovery on a detailed map, a route with optional stops, nearby practical
+services and attractions, ferry-aware timing and transparent trip estimates.
+Editorial guides, routes and destination stories should support this same
+traveller journey, rather than competing for unrelated search traffic.
+
+The primary audience is independent travellers planning a trip in Norway,
+especially self-drive visitors. Helgeland/Fv17 is the proposed first regional
+pilot. Retain the English-first public experience and established Nordic Fjord
+Editorial identity; the map itself must prioritise clear geographic detail,
+legibility, accessible controls and mobile usability over cinematic effects.
+The existing site's guides remain valuable; improve and connect them rather
+than replacing them or scaling article output for its own sake.
+
+Build something useful even if Google sends no visitors: repeat use, shared
+plans, direct visits, relevant referrals and trusted local data. SEO and AEO
+are distribution channels, not substitutes for product value. Keep the
+architecture expandable across Norway, but expand coverage and features only
+when their quality, maintenance burden, data rights and cost are understood.
+
+The phased implementation is specified in [next-steps.md](./next-steps.md);
+the search and editorial safeguards are in [seo-pages.md](./seo-pages.md),
+and URL/architecture decisions in [site-structure.md](./site-structure.md).
+Technology choices, provider contracts, estimates and future collaboration
+features remain subject to validation and separate implementation approval.
+
+---
+
 ## 6. Relationship to Visit Norway and regional portals
 
 Visit Norway is broad, official and nationally authoritative. Visit Helgeland and other regional portals are locally connected and business-oriented.
@@ -361,7 +398,7 @@ The journal should support the brand and internal linking, not just exist as a b
 
 The map should help users understand geography, routes, distances and regional relationships.
 
-The first version may use simple map visuals and external map links. Over time, it may become more interactive and useful.
+The existing interactive map and outbound planning links are the starting point. Preserve them while evolving `/map` into the trip planner described in the December 2026 product direction and [next-steps.md](./next-steps.md).
 
 Future map possibilities:
 
