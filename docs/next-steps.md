@@ -14,6 +14,143 @@ All major work should preserve the calm, cinematic Scandinavian direction
 defined in `project-vision.md`: atmospheric, trustworthy, useful, visually
 premium and never a generic tourism-template experience.
 
+## Next major initiative: Norway trip planner (December 2026)
+
+This is the agreed development direction for the upcoming planning work, not
+a claim that these features are implemented or permission to begin deploying
+them. Use the current repository state at kickoff, not historical snapshots.
+The prior work plan below is retained as historical baseline/checklist only;
+recheck outstanding items and do not reopen resolved issues.
+
+Read [project-vision.md](./project-vision.md),
+[seo-pages.md](./seo-pages.md), [site-structure.md](./site-structure.md),
+the design and UX guides, the security maintenance procedure, and the
+minimal-change and code-review guides before implementation.
+
+### Phase 0 — Baseline and feasibility (before writing planner code)
+
+- Start with a fresh copy of the current branch and inspect the existing
+  `/map` page, MapExplorer, map data, ferry-board implementation and current
+  dependencies. Preserve unrelated changes and established functionality.
+- Export Search Console page and query data for the map and site; compare
+  equivalent periods and relevant intents, including road map, road trip,
+  driving and directions. Keep the private metrics outside this public repo.
+- Crawl the live site (Screaming Frog or an equivalent crawler). Audit
+  status/redirects, canonical URLs, indexability, duplicate/near-duplicate
+  content, metadata, internal links and orphan pages. Establish a baseline
+  for existing SEO/AEO checks, mobile behavior and performance. Follow the
+  SEO policy in [seo-pages.md](./seo-pages.md); report evidence before
+  proposing deletions or noindex changes.
+- Evaluate existing Leaflet versus MapLibre GL JS/vector maps; rendering
+  library, tile/style provider, geocoding, routing and POI data are separate
+  choices. Compare route quality, zoom detail, attribution, traffic quotas,
+  caching/redistribution rights, commercial terms, mobile performance and
+  realistic monthly cost. MapLibre is a candidate, not a provider or a
+  commitment. Do not assume public demo or community endpoints are a
+  production-ready free backend.
+- Investigate NOBIL for chargers, OpenStreetMap and official Norwegian
+  sources for POIs/trails/road network, Entur and the existing ferry board
+  for ferry services, and relevant Norwegian road/toll data providers.
+  Verify API availability, license, update frequency, geographic coverage,
+  cost, credential requirements, data quality and permitted caching before
+  integrating. No secrets in the browser or repository; protect server
+  endpoints with validation, rate limits and quotas.
+- Agree an operating budget, request limits, cache policies and cost
+  alerts/hard caps where supported. No paid subscriptions or new external
+  service commitments without approval. Record provider decisions, expected
+  limitations and fallback behavior before implementation.
+- Pilot on Helgelandskysten/Fv17, using a small set of verified journeys
+  containing realistic stops and ferry crossings. Expand nationwide only
+  after the pilot is useful, accurate, affordable and reliable.
+
+### Phase 1 — Detailed map and exploration
+
+- Retain `/map`, existing destination/route links and outbound planning
+  options. Make map geography, roads, names, terrain and fjords readable.
+- Show relevant data progressively with zoom/viewport, marker clustering,
+  sensible category filters and deferred loading; do not request or draw
+  every POI in Norway at once. Use a readable basemap (not necessarily dark)
+  inside the premium Nordic interface.
+- Add layers for EV chargers, fuel, trails/hikes, scenic viewpoints,
+  attractions, beaches, camping, accommodation, restaurants, grocery stores,
+  rest areas, parking, public toilets and ferry terminals, according to
+  verified coverage. Later add road closures, roadworks, toll points and
+  other transport/weather-relevant information when reliable sources exist.
+- Allow category toggles and useful detail on tap without clutter; ensure
+  touch targets, keyboard-friendly alternative lists, accessible labels,
+  reduced motion, graceful loading and empty/error states. Avoid page
+  scroll conflicts and preserve mobile speed.
+
+### Phase 2 — Route planning
+
+- Inputs for origin/destination and ordered optional waypoints; allow search,
+  adding/removing/reordering stops, and recalculate route, distance and
+  estimated time. Distinguish driving time, stop time and crossing/transfer
+  time; support realistic buffers and departure date/time when needed.
+- Discover POIs along the selected route using a bounded corridor and
+  preferably actual added driving time rather than straight-line distance
+  alone. Let travellers filter by distance/detour, category and available
+  time. Show the effect of adding a stop before committing it.
+- Provide route summary and accessible stop list, allow changing the
+  route without losing existing stops, and retain external navigation as
+  a fallback. Test a multi-stop Helgeland journey before national expansion
+  (Bergen to Bodø is a later nationwide scenario).
+- No silent assumptions about road/ferry availability; expose routing
+  limitations and handle partial results or provider outages safely.
+
+### Phase 3 — Norway-specific travel intelligence
+
+- Reuse/extend the existing ferry data rather than introducing a redundant
+  integration. Use date/time and route direction, planned departures and
+  crossings, uncertainty in waits, and last successful fetch time.
+- Calculate whether a proposed detour still fits the planned ferry departure
+  with a visible buffer. Do not guarantee that users will catch a ferry;
+  real queues, capacity, weather, changes and delays may invalidate estimates.
+- Add estimated tolls, ferry fares, fuel/charging and total trip budget using
+  vehicle class, applicable discounts, dates, distance and transparent user
+  assumptions as data permits. Separate verified charges from estimates or
+  unknown amounts; never display missing prices as zero. Accommodation and
+  other travel costs can remain optional user estimates.
+- Add traffic/closure and seasonal warnings only where trustworthy sources
+  support them. Show source, coverage, last successful update and stale-data
+  warnings; fail gracefully. This is planning guidance, not live navigation
+  or a guarantee of safe passage.
+
+### Phase 4 — Personalisation and sharing (after core validation)
+
+- Explore preferences such as family travel, budget backpacker/surfing,
+  accessible/slow trips and scenic journeys; filters should help, never
+  hide essential warnings or fabricate suitability.
+- Evaluate local saving, shareable routes and eventually passenger/driver
+  collaboration on the same itinerary. Begin with a no-account flow where
+  practical. Private or shared route state needs scoped authorization,
+  non-guessable or access-controlled sharing, revocation and privacy review.
+- Keep route-specific URLs and private plans out of search indexes and
+  sitemaps; avoid recording precise user locations or itinerary details in
+  analytics by default. See [site-structure.md](./site-structure.md).
+
+### Acceptance gates and measurement
+
+- Before each phase: identify exact scope, sources/terms, baseline and
+  acceptance tests; implement in small reviewable changes on a feature
+  branch. Do not begin the next phase before verifying the prior one.
+- Test representative routes, closures/unavailable data, ferry timing and
+  detour recalculation, unknown prices, slow/error responses, desktop and
+  mobile, keyboard and reduced motion. Compare against independent reliable
+  sources where available.
+- Run relevant lint, TypeScript, production build, SEO/AEO, accessibility
+  and live crawlability checks at an appropriate deployment checkpoint;
+  compare existing canonical paths, rendered metadata and performance.
+  Separate docs-only work from implementation and deployment approval.
+- Measure consent-respecting map interactions, route starts/completions,
+  stops added, useful filter engagement, saves/shares and returning visits;
+  monitor latency, API errors/cache hits/cost and organic clicks, impressions,
+  indexing and query intent. Compare before/after using consistent tracking.
+- Publish gradually, with an explicit fallback/rollback plan for the map.
+  Preserve the stable experience until the new one passes the pilot gates.
+  Avoid expanding unrelated articles or indexing generated route/POI pages
+  as a shortcut to traffic.
+
 ## Current Implementation Snapshot
 
 The current workspace includes:
@@ -34,7 +171,7 @@ The current workspace includes:
   the Norway Ferry Guide, with the former road-trip anchor retained as a link
   to the live section.
 
-## Current Work Plan
+## Historical Work Plan (recheck at kickoff)
 
 ### 1. Stabilize The Project After Map Experiments
 
@@ -156,9 +293,9 @@ Completion criteria:
 - Internal links connect naturally to maps, routes, seasonal guidance and
   destinations.
 
-## Work Order
+## Historical Work Order
 
-Proceed in this order:
+This sequence predates the December 2026 planner priority. Use the new phased initiative above; check these items only where still relevant:
 
 1. Stabilize `/map` and assess current recent changes.
 2. Resolve warnings and visible encoding issues.
@@ -184,7 +321,7 @@ Proceed in this order:
 
 ## Later Opportunities
 
-After the current work plan is complete:
+After the planner foundations and relevant outstanding work are complete:
 
 - Expand high-intent guides for Lofoten, fjords and Norway itineraries.
 - Develop a stronger premium Journal archive.
