@@ -16,6 +16,90 @@ Before creating pages, confirm:
   alias.
 - Metadata, internal linking and content depth requirements.
 
+## Standing SEO/AEO quality and release policy (December 2026)
+
+The project serves real Norway travel-planning needs. Search visibility
+supports the product, not the other way around. The owner-approved direction
+is sustainable growth, not exploiting temporary ranking patterns.
+
+- Focus on a coherent audience and travel intent. Do not chase unrelated
+  high-volume queries or allow topic drift. Prefer improving an existing
+  canonical page, useful tools, local insight and original data to adding
+  near-duplicate pages.
+- No automatic publishing of high-volume AI content, programmatic keyword,
+  comparison, location or route pages, bulk automated translations, doorway
+  pages, scraped/repackaged content or other scaled low-value material. AI
+  can assist research/drafting/code, but factual verification, original
+  contribution and human editorial approval are required before publishing.
+  There is no assumed safe/unsafe fixed monthly article count.
+- For each new indexable page, document the audience, concrete travel
+  decision, distinct search intent, unique value, evidence/source ownership,
+  intended canonical URL, natural internal links and maintenance responsibility.
+  If it cannot satisfy these requirements, improve an existing page instead.
+- Verify claims against reliable sources and real local knowledge. Do not
+  fabricate reviews, expertise, dates, operating hours, prices, route advice,
+  partner claims or citations. Distinguish editorial last-modified dates
+  (only actual material edits) from live data timestamps (last successful
+  fetch, with timezone, source and stale indication). Never roll the date
+  forward simply to imply freshness. Schema must match visible information.
+- Build natural references and legitimate, relevant partnerships. Reject
+  purchased spam links, automated link networks, manipulative exchanges,
+  hidden keyword text, cloaking and misleading affiliate presentation.
+  Disclose relevant commercial relationships and qualify links appropriately.
+- Maintain the existing Next.js metadata, canonical, redirect, sitemap,
+  crawlability, robots and structured-data foundation. Do not change
+  discovery directives or add AI-specific files on speculative ranking
+  claims. Existing llms.txt files support discoverability/reading as a
+  hypothesis, not guaranteed citations or ranking improvement.
+- Diversify visibility with helpful video, newsletters, legitimate referrals,
+  direct/return visits and shareable tools; do not depend exclusively on
+  Google or impressions as the success metric.
+
+### Pre-release audit and response to organic traffic loss
+
+Before the major planner update, perform an evidence-based audit: export
+private Search Console data (pages, queries, indexing, manual actions and
+comparable periods), crawl the site with Screaming Frog or equivalent, and
+review response codes, redirect chains, canonical/noindex/robots, sitemap
+coverage, rendered titles/H1s, metadata, structured data, internal links,
+duplicate content, mobile UX and Core Web Vitals. Retain the baseline and
+report changes in query intent and page-level performance after rollout.
+Do not upload private exports to other services without authorization.
+
+If traffic drops, verify tracking/seasonality/comparable periods, Search
+Console manual actions and indexing, crawlability, deployment regressions
+and search query/page changes before attributing it to an algorithm update.
+Only consolidate or improve objectively overlapping/weak pages with a
+documented canonical/redirect/rollback plan and owner-approved scope.
+Do not mass-delete, noindex or change URLs because a video reports a loss.
+Recovery may vary or take time; do not promise rankings or restoration.
+Reported SEO case studies are cautionary examples, not proof of specific
+causes or an undisclosed single domain reputation score.
+
+### Map / trip planner search intent
+
+Keep `https://tripsnorway.com/map` as the existing canonical public map
+entry point. Early Search Console observations showed road-map and road-trip
+interest; confirm with a fuller export before changing titles or copy.
+Provide an honest, server-rendered, crawlable overview of the actual tool,
+including supported coverage/features, how to use it and useful links to
+destination, driving, ferry, route and budget guides. Do not promise
+unimplemented or unverified functionality in metadata, structured data or
+visible text. Keep the page functional and indexable even if the client map
+or an external provider fails.
+
+Once routing works and the scope truly supports the claims, evaluate a
+descriptive title such as "Norway Road Trip Map & Interactive Route Planner |
+Trips Norway" and a matching clear H1. These are candidates, not instructions
+to change production metadata now.
+
+Map viewport, filters, user journeys, private/shared plans and arbitrary
+origin-destination combinations are not standalone SEO landing pages.
+Prevent crawl traps and sitemap expansion; only stable, individually
+reviewed, genuinely useful editorial pages should become indexable.
+Preserve existing URL signals and navigation as covered in
+[site-structure.md](./site-structure.md).
+
 ## Canonical Live Pages
 
 | Canonical URL | Topic | Current implementation status |
@@ -31,6 +115,7 @@ Before creating pages, confirm:
 | `/destinations` | Destination index | Primary live page |
 | `/destinations/lofoten-islands` | Lofoten destination page | Primary live page |
 | `/fjords-of-norway` | Fjord travel planning | Primary live page with introductory guide content |
+| `/map` | Interactive Norway travel map; planned trip planner | Primary live page |
 | `/routes` | Road trip route hub | Primary live page |
 | `/routes/lofoten-road-trip` | Lofoten road trip detail | Primary live route detail |
 | `/routes/helgeland-coast-road-trip` | Helgeland Coast road trip detail | Primary live route detail |
