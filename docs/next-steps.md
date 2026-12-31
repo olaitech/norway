@@ -16,9 +16,28 @@ premium and never a generic tourism-template experience.
 
 ## Next major initiative: Norway trip planner (December 2026)
 
-This is the agreed development direction for the upcoming planning work, not
-a claim that these features are implemented or permission to begin deploying
-them. Use the current repository state at kickoff, not historical snapshots.
+Phase 1 local foundation is implemented behind `TRAVEL_PLANNER_DEV_ENABLED=true`
+in development only. See [travel-planner-roadmap.md](./travel-planner-roadmap.md)
+section 0 and [travel-planner-phase1.md](./travel-planner-phase1.md) for evidence,
+provider status and remaining production gates. This is not a public rollout.
+
+Kartverket/Leaflet is the preferred development default after Phase 2.1 owner
+testing; MapLibre/OpenFreeMap remains a selectable alternative. See
+[Phase 2.1 evidence](./travel-planner-phase21.md). Use the [current Phase 2 plan](./travel-planner-phase2-plan.md) and
+[competitive UX research](./travel-planner-competitive-ux.md) for the four
+journeys, bounded implementation priorities and acceptance criteria. Preserve
+the Phase 1 foundation and all provider/security/release gates.
+
+Every task and milestone must also meet [SEO-STANDARD.md](./SEO-STANDARD.md).
+The [focused baseline](./seo-standard-baseline-2026-12-30.md) records current
+checks, targeted corrections and outstanding launch evidence. Continue the
+authorized planner foundation; this standard does not authorize another phase.
+
+The owner-approved [Phase 2 local implementation](./travel-planner-phase2.md) now
+delivers bounded workspace/editor/discovery interactions. Live routing, network
+detours and conditions remain provider-gated. The [commercial architecture](./travel-planner-commercial-architecture.md)
+is future requirements only; free core planning is preserved. No production
+replacement or deployment is approved. Use the current repository state at kickoff, not historical snapshots.
 The prior work plan below is retained as historical baseline/checklist only;
 recheck outstanding items and do not reopen resolved issues.
 
@@ -351,3 +370,11 @@ Completed foundation work:
 Do not redo this foundation unless explicitly requested. Future SEO/AEO work should focus on content depth, internal linking, Search Console follow-up, structured data validation and page-specific improvements.
 <!-- END:recent-seo-aeo-foundation -->
 
+
+## Phase 3A local geographic discovery — 30 December 2026
+
+[Phase 3A](travel-planner-phase3a.md) adds official nationwide names and a licensed Helgeland POI snapshot, preserving Leaflet default, MapLibre alternative and the single-scroll workspace. The [source registry](travel-planner-data-sources.md) separates verified rights from unresolved access and independent facility validation. Next: owner review, 30 human-reviewed pilot records, sustainable extract refresh, production-wide budgets and granted routing/traffic/charging integration. Validate the January WMTS replacement after launch. Keep all permanent SEO-STANDARD.md gates; no POI/filter landing-page generation or production release is authorized.
+
+## Phase 4A — local routing foundations, 31 December 2026
+
+Phase 3A is owner-accepted. [Phase 4A](travel-planner-phase4a.md) implements local server/provider adapters, independent route rendering in both engines, source estimates, bounded recalculation and selected-route geographic discovery. Credentials are absent, so actual Norwegian road/ferry journeys remain explicitly unvalidated. Owner next supplies issued Ruteplan access privately after current terms/cache review; then run the bounded pilot smoke check and manually inspect Fv17/ferry correctness. No provider/demo bypass, paid activation, production endpoint, commit/push/deployment or new SEO pages. Permanent SEO-STANDARD.md gates and free core continue.

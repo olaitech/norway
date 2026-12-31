@@ -43,3 +43,8 @@ next-env.d.ts
 .vscode/mcp.json
 
 !.env.example
+
+# Local browser/research evidence and private security preparation; never application assets.
+/output/
+/.playwright-cli/
+/.security-audit/

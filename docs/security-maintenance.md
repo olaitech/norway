@@ -2,6 +2,8 @@
 
 This is the authoritative project procedure for security and dependency maintenance. [AGENTS.md](../AGENTS.md) remains the primary instruction entry point and defines task authority and permanent AI security boundaries. This procedure supports continuous authorized maintenance; it does not grant permission to implement a proposal, change production or expand a task.
 
+The permanent [SECURITY-STANDARD.md](SECURITY-STANDARD.md) defines required development, pre-push and release gates alongside [SEO-STANDARD.md](SEO-STANDARD.md). This document remains the authoritative maintenance procedure; the standards do not activate tools, monitoring or a full audit by themselves.
+
 ## 1. Authority and verified controls
 
 Explicit user authorization defines the permitted work. Carry out safe prerequisites and validation within that scope without repeated approval. Compatible patches, necessary transitive dependency changes, legitimate lockfile changes and reviewed framework-generated documentation changes may proceed when covered by the task. Stop before an incompatible or unrelated change, a conflict with existing work, or material uncertainty about integrity or authorization.

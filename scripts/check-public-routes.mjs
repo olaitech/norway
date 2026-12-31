@@ -1,3 +1,5 @@
+import { inspectPublicHtml, inspectSitemap } from "./lib/seo-contract.mjs";
+
 const BASE_ORIGIN = process.env.CHECK_ROUTES_ORIGIN ?? "http://localhost:3000";
 // Must stay aligned with src/config/site.ts.
 const SITE_URL = "https://tripsnorway.com";
@@ -71,6 +73,8 @@ const requiredSitemapRoutes = [
 
 let errors = 0;
 let checks = 0;
+let warnings = 0;
+const checkedStatuses = new Map();
 
 function ok(message) {
   checks += 1;
@@ -101,13 +105,31 @@ async function fetchRoute(route) {
   return fetch(url, {
     method: "GET",
     redirect: "manual",
+    signal: AbortSignal.timeout(15_000),
     headers: {
       accept: "text/html,*/*",
     },
   });
 }
 
+function validatePublicHtml(route, html, response) {
+  const expectedCanonical = new URL(route.split("?")[0], SITE_URL).href;
+  const report = inspectPublicHtml(html, expectedCanonical);
+  const targetIsPublic = [CANONICAL_HOST, `www.${CANONICAL_HOST}`].includes(new URL(BASE_ORIGIN).hostname);
+  const robotsHeader = response.headers.get("x-robots-tag") ?? "";
+  if (targetIsPublic && /\b(noindex|none)\b/i.test(robotsHeader)) report.errors.push("Public host sends X-Robots-Tag noindex");
+  if (!targetIsPublic && !/\bnoindex\b/i.test(robotsHeader)) report.errors.push("Non-public host must retain X-Robots-Tag noindex");
+  if (route.startsWith("/map") && !report.types.includes("BreadcrumbList")) report.errors.push("Map breadcrumb JSON-LD missing");
+  for (const issue of report.warnings) {
+    if (route.startsWith("/map")) report.errors.push(issue);
+    else { warnings += 1; console.warn(`[warn] ${route}: ${issue} (ongoing metadata completeness; canonical remains separately enforced)`); }
+  }
+  for (const issue of report.errors) fail(`${route}: ${issue}`);
+  if (!report.errors.length) ok(`${route} server HTML metadata, canonical, H1, JSON-LD syntax and host indexing policy`);
+}
+
 function validateStatus(route, response, expectedRedirectTarget = null) {
+  checkedStatuses.set(route, response.status);
   if (expectedRedirectTarget) {
     if (![307, 308].includes(response.status)) {
       fail(`${route} expected redirect but returned HTTP ${response.status}`);
@@ -172,10 +194,16 @@ function validateSitemapRoutes(sitemapXml) {
 
 async function run() {
   console.log(`Checking public routes against ${BASE_ORIGIN}\n`);
+  let mapHtml = "";
 
   for (const route of expectedPublicRoutes) {
     const response = await fetchRoute(route);
     validateStatus(route, response, expectedRedirects.get(route) ?? null);
+    if (response.status === 200 && !expectedRedirects.has(route)) {
+      const html = await response.text();
+      validatePublicHtml(route, html, response);
+      if (route === "/map") mapHtml = html;
+    }
   }
 
   console.log("\nChecking legacy Lofoten redirects");
@@ -208,11 +236,52 @@ async function run() {
     const sitemapXml = await sitemapResponse.text();
     validateSitemapDomains(sitemapXml);
     validateSitemapRoutes(sitemapXml);
+    const report = inspectSitemap(sitemapXml, SITE_URL, { forbiddenPaths: [...expectedRedirects.keys(), ...legacyRedirects.keys()] });
+    for (const issue of report.errors) fail(issue);
+    if (!report.errors.length) ok(`All ${report.urls.length} sitemap entries use canonical, bounded public URLs and valid optional dates`);
+    // All requests stay on the selected target, never a URL supplied by XML.
+    for (const url of report.urls) {
+      if (expectedPublicRoutes.includes(url.pathname)) continue;
+      const response = await fetchRoute(url.pathname);
+      validateStatus(url.pathname, response);
+      if (response.status === 200) validatePublicHtml(url.pathname, await response.text(), response);
+    }
   }
+
+  console.log("\nMap server-HTML internal navigation");
+  const mapLinks = new Set([...mapHtml.matchAll(/<a\b[^>]*\bhref="(\/(?!\/)[^"]*)"/g)]
+    .map((match) => match[1].replaceAll("&amp;", "&")));
+  if (!mapLinks.size || mapLinks.size > 80) fail("Expected 1–80 unique map internal links for this bounded check");
+  else for (const href of mapLinks) {
+    const url = new URL(href, SITE_URL);
+    if (url.pathname === "/map" && url.search) { fail("Map emits crawlable filter/route query links"); continue; }
+    // Only page navigation; never call APIs or fetch external origins/assets.
+    if (/^\/(?:api|_next)(?:\/|$)/.test(url.pathname) || /\.[a-z0-9]+$/i.test(url.pathname)) continue;
+    const status = checkedStatuses.get(url.pathname) ?? (await fetchRoute(url.pathname)).status;
+    if ([200, 301, 302, 307, 308].includes(status)) ok(`Map internal link resolves: ${url.pathname}`);
+    else fail(`Map internal link returned ${status}: ${url.pathname}`);
+  }
+
+  console.log("\nMap query variants and missing-page status");
+  for (const query of ["?zoom=9&category=charging", "?lat=66.02&lon=12.63&sort=distance", "?origin=example&destination=sample&preview=true"]) {
+    const route = `/map${query}`;
+    const response = await fetchRoute(route);
+    validateStatus(route, response);
+    if (response.status === 200) {
+      const html = await response.text();
+      validatePublicHtml(route, html, response);
+      if (html.includes("Development preview · never enabled in production")) fail("Query parameters exposed the development planner");
+      else ok("Query parameters cannot enable development preview");
+    }
+  }
+  const missing = await fetchRoute("/destinations/seo-standard-missing-destination");
+  if (missing.status === 404) ok("Unknown destination returns 404, not a soft 404");
+  else fail(`Unknown destination returned ${missing.status}, expected 404`);
 
   console.log("\nSummary");
   console.log(`Checks: ${checks}`);
   console.log(`Errors: ${errors}`);
+  console.log(`Warnings: ${warnings}`);
 
   if (errors > 0) {
     process.exitCode = 1;

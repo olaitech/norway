@@ -5,9 +5,6 @@ import { destinations } from "@/src/data/destinations";
 import { journalArticles } from "@/src/data/journal-articles";
 import { seoPages } from "@/src/data/seo-pages";
 
-const DEFAULT_LAST_MODIFIED = new Date("2026-06-23T00:00:00.000Z");
-const SITE_WIDE_REFRESH_LAST_MODIFIED = new Date("2026-06-25T00:00:00.000Z");
-
 type ChangeFrequency = MetadataRoute.Sitemap[number]["changeFrequency"];
 
 type SitemapEntry = {
@@ -21,37 +18,11 @@ function toUtcDate(date: string) {
 }
 
 function setPageLastModified(path: string, date?: string) {
-  pageLastModifiedByPath.set(
-    path,
-    date ? toUtcDate(date) : SITE_WIDE_REFRESH_LAST_MODIFIED,
-  );
+  // Missing editorial evidence means no lastmod, never a shared freshness date.
+  if (date) pageLastModifiedByPath.set(path, toUtcDate(date));
 }
 
 const pageLastModifiedByPath = new Map<string, Date>();
-
-[
-  "/",
-  "/destinations",
-  "/guides",
-  "/journal",
-  "/map",
-  "/about",
-  "/stories/northern-norway",
-  "/responsible-travel",
-  "/contact",
-  "/guides/50-local-money-saving-tips-for-norway",
-  "/guides/best-time-to-visit-northern-norway",
-  "/guides/best-hikes-in-senja",
-  "/guides/camping-rules-in-norway",
-  "/guides/driving-in-norway-what-visitors-should-know",
-  "/guides/how-expensive-is-norway-for-tourists",
-  "/guides/how-to-see-the-northern-lights-in-norway",
-  "/guides/how-to-travel-northern-norway-without-a-car",
-  "/guides/norway-ferry-guide-for-tourists",
-  "/guides/what-to-pack-for-norway",
-].forEach((path) => {
-  pageLastModifiedByPath.set(path, SITE_WIDE_REFRESH_LAST_MODIFIED);
-});
 
 setPageLastModified("/guides/camping-rules-in-norway", "2026-08-03");
 setPageLastModified("/guides/best-hikes-in-senja", "2026-07-31");
@@ -92,7 +63,7 @@ function entry({
 }: SitemapEntry): MetadataRoute.Sitemap[number] {
   return {
     url: new URL(path, SITE_URL).toString(),
-    lastModified: pageLastModifiedByPath.get(path) ?? DEFAULT_LAST_MODIFIED,
+    lastModified: pageLastModifiedByPath.get(path),
     changeFrequency,
     priority,
   };

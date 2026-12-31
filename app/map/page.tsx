@@ -6,6 +6,7 @@ import "leaflet/dist/leaflet.css";
 
 import { GatewaysToNorthernNorway } from "@/src/components/sections/map/GatewaysToNorthernNorway";
 import { MapExplorer } from "@/src/components/sections/map/MapExplorer";
+import { DevelopmentPlanner } from "@/src/components/travel-planner/DevelopmentPlanner";
 import { RelatedLinkCards } from "@/src/components/shared/RelatedLinkCards";
 import { featuredRoutes, mapFilters, mapPlaces } from "@/src/data/map";
 import { createPageMetadata } from "@/src/lib/metadata";
@@ -165,11 +166,13 @@ export default function MapPage() {
         </div>
       </section>
 
+      <DevelopmentPlanner>
       <MapExplorer
         filters={mapFilters}
         places={mapPlaces}
         routes={featuredRoutes}
       />
+      </DevelopmentPlanner>
 
       <section
         aria-labelledby="map-planning-notes"

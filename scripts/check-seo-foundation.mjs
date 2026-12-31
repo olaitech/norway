@@ -152,6 +152,12 @@ function error(message) {
 console.log("SEO foundation check\n");
 
 console.log("Core files");
+const standardPath = "docs/SEO-STANDARD.md";
+if (fs.existsSync(standardPath) && readText("AGENTS.md").includes(standardPath)) {
+  ok("Permanent SEO standard exists and is referenced by AGENTS.md");
+} else {
+  error("Permanent SEO standard or mandatory AGENTS.md reference is missing");
+}
 if (fs.existsSync(layoutPath)) {
   ok("app/layout.tsx exists");
 } else {

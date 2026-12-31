@@ -3,6 +3,12 @@
 
 This file is the primary project-level instruction entry point for Codex, Copilot, Claude and other coding agents working in this repository.
 
+## Mandatory standard for all development
+
+Read and comply with [the permanent SEO, AEO, GEO, accessibility, security and performance standard](docs/SEO-STANDARD.md) before **every development task**, including planning, implementation, testing and maintenance. Apply its relevant quality gates in every milestone and report evidence, regressions and remaining verification. Preserve the existing Next.js architecture, canonical URLs, approved design and working SEO/AEO foundation; continue authorized functional work without an unnecessary SEO rebuild. This project standard takes precedence over conflicting generic specialist recommendations. It does not authorize production changes, migrations, paid services, push or deployment.
+
+Read and comply with [the permanent security standard](docs/SECURITY-STANDARD.md) before **every development task**. Its mandatory gates include focused diff review, milestone dependency audits, private incremental audit baselines, Gitleaks before every Git push and a full security audit before public release. Use [security-maintenance.md](docs/security-maintenance.md) for maintenance procedures. Estimate and obtain approval for large AI audit runs; loading an audit skill does not authorize a full audit. Report missing tools, unverified monitoring and incomplete gates honestly. These requirements do not authorize staging, committing, pushing, deployment, credential changes, paid services or infrastructure changes.
+
 ## Instruction authority and task scope
 
 - Explicit user authorization defines the scope of the current task, subject to applicable platform security controls. Project documentation does not independently authorize implementation or privileged actions.
