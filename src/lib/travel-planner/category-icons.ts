@@ -1,8 +1,10 @@
 import type { Category } from "./types";
 
-export const categoryLabels: Record<Category, string> = { charging: "EV charging", fuel: "Fuel", food: "Food & drink", groceries: "Groceries", camping: "Camping", stays: "Places to stay", hiking: "Hiking", viewpoints: "Viewpoints", culture: "Culture & attractions", facilities: "Rest stops & facilities", ferries: "Ferries", places: "Towns & geography" };
+export const categoryLabels: Record<Category, string> = { charging: "EV charging", fuel: "Fuel", food: "Food & drink", groceries: "Groceries", camping: "Camping", stays: "Places to stay", hiking: "Paths & trailheads", viewpoints: "Viewpoints", culture: "Culture & attractions", facilities: "Rest stops & facilities", ferries: "Ferries", places: "Towns & geography", nature: "Nature & landscapes", transport: "Public transport" };
 // Original simple line drawings; no downloaded sprites or proprietary icons.
 export const categoryPaths: Record<Category, string> = {
+  nature: "M2 21L9 7L14 16L18 10L23 21ZM8 3V1M5 4L3 2M11 4L13 2",
+  transport: "M5 19V4Q12 1 19 4V19ZM5 12H19M8 7H16M8 16H9M15 16H16M7 19V22M17 19V22",
   places: "M12 22Q3 12 3 8A9 9 0 0 1 21 8Q21 12 12 22ZM15 8A3 3 0 1 1 9 8A3 3 0 1 1 15 8",
   charging: "M14 2L5 13H11L9 22L19 10H13Z",
   fuel: "M5 21V4H14V21M3 21H16M7 7H12V11H7ZM14 8H18L21 12V18Q21 21 18 19V13H16",
@@ -16,7 +18,7 @@ export const categoryPaths: Record<Category, string> = {
   facilities: "M3 21V3H14Q21 3 21 9Q21 15 14 15H8M8 8H14Q16 8 16 9Q16 10 14 10H8Z",
   ferries: "M4 13L12 10L20 13L17 20H7ZM7 11V5H17V11M11 5V2M2 22Q5 19 8 22Q11 19 14 22Q17 19 22 22",
 };
-export const categoryColors: Record<Category, string> = { charging: "#3f6851", fuel: "#775b45", food: "#95543b", groceries: "#687239", camping: "#4c6d55", stays: "#5c637e", hiking: "#506b3b", viewpoints: "#306779", culture: "#8b6646", facilities: "#53656d", ferries: "#356382", places: "#375d64" };
+export const categoryColors: Record<Category, string> = { charging: "#3f6851", fuel: "#775b45", food: "#95543b", groceries: "#687239", camping: "#4c6d55", stays: "#5c637e", hiking: "#506b3b", viewpoints: "#306779", culture: "#8b6646", facilities: "#53656d", ferries: "#356382", places: "#375d64", nature: "#48624c", transport: "#4c647c" };
 export function iconMarkup(category: Category) {
   return `<svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="${categoryPaths[category]}"/></svg>`;
 }

@@ -1,5 +1,25 @@
 # Trips Norway Travel Planner 2.0: discovery and master roadmap
 
+## Phase 3B.1 — local discovery UX polish, 31 December 2026
+
+The [Phase 3B report, refinement section](travel-planner-phase3b.md#phase-3b1--discovery-ux-polish-31-december-2026) records shared responsive/zoom-aware marker sizing with separate interaction targets, contrasting mapped-path casing and solid selected paths, category-relevant detail facts, geometry-derived **Mapped segment length**, concise safety guidance and expandable **Source & data quality**. Both engines, category filters, draft/route editing and single-scroll mobile workspace are retained. No new imports, dependencies or production changes. Acceptance evidence: 57 Node tests, 89 browser assertions, lint/types/build, route/SEO/AEO/live crawlability and security checks; before/after desktop/mobile screenshots in the report. Permanent SEO-STANDARD.md and SECURITY-STANDARD.md continue to apply. Fresh dependency monitoring reports two moderate development package findings in the unchanged tree; production audit is clear. Physical-device/assistive-technology and pre-release/provider gates remain open. No commit/push/merge/deployment is authorized.
+
+## Phase 3B — bounded geographic expansion and quality, 31 December 2026
+
+Owner-authorized **local implementation** builds on the accepted Phase 1–4A checkpoint `9fcc022638d32106226969ebb08eae9bd6f2c59a`, now on GitHub. No further commit/push/release is authorized. [Phase 3B report](travel-planner-phase3b.md) and [updated source registry](travel-planner-data-sources.md) record 2,095 unique real records, bounded Helgeland additions/western Lofoten, source quality, independent sample limits, actual mapped paths and future national ingestion gates. Kartverket/Leaflet remains default; MapLibre is supported. Production `/map` is unchanged.
+
+| Phase 3B acceptance | Evidence / remaining gate |
+| --- | --- |
+| Preserve 3A/4A | Original 793 OSM/100 SSR files retained; ordered route/undo, GPS permission, single scrolling workspace and both engines retained. Authenticated routing remains pending; no manufactured road geometry. |
+| Data quality | Source-coordinate preservation checked across all original records; independent peak/operator samples reported separately. 23 potential duplicates remain separate pending review. Never claim all imported facilities individually verified; source dates do not establish current status. |
+| Regional expansion | Add 390 + 824 source records under ODbL, with repeated source IDs reconciled, two subset park overview references and category-specific attributes. Western Lofoten loads only on a relevant zoomed viewport or existing draft. No nationwide bulk import or map-movement public POI queries. |
+| Points and lines | Source path segments render/select in both engines. Length is a labelled geometry estimate, difficulty/elevation supplied-source attributes only. No safety, accessibility, seasonality or legal-access inference. |
+| Controlled refresh | Offline input/region/byte/record/geometry/field limits, delta counts, reviewed replacement and static-file cache/failure tests. Geofabrik PBF/change-file processing, exact official trail export, municipal/DMO rights and a maintenance owner remain future gates. |
+| Permanent quality | SEO-STANDARD.md and SECURITY-STANDARD.md apply to this and every milestone. Run regressions, lint/types/build, route/SEO/AEO/crawlability, dependency audits, redacted Gitleaks and focused changed-source security review. No full AI audit. Final measured evidence belongs to the phase report. |
+| National progression | Senja/Tromsø, Western, Southern and Eastern Norway require separately bounded source, licensing, sample, payload/performance and cost assessment. No Cloudflare/database/paid resources now; static regional assets suffice. |
+
+Release still requires independent facility/access checks, physical-device/assistive-technology validation, provider/privacy/account-wide quotas, WMTS migration after 7 January 2027 and explicitly approved exact revision/deployment target. Commercial metadata stays separate from independent geographic records. No auto-indexed POI/filter pages, payment, telemetry or precise GPS history.
+
 Discovery milestone: **TP0.1**. Verification date: **2026-12-30**. The historical discovery record below is retained; section 0 records the local foundations and subsequently authorized **Phase 2 implementation**. No production release, infrastructure change or spending is authorized.
 
 ## Development checkpoint and security baseline preparation — 31 December 2026

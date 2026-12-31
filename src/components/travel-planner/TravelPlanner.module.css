@@ -63,6 +63,13 @@
 .outside { border-left: 3px solid #8f6630; padding-left: .5rem; }
 .detail > label { display: flex; align-items: center; min-height: 44px; }
 .detail > button, .scenic > button { background: #21494b; color: #fffaf0; }
+.detailFacts { margin: .65rem 0; }
+.detailFacts > div { display: flex; flex-wrap: wrap; justify-content: space-between; gap: .15rem .75rem; padding: .3rem 0; border-bottom: 1px solid #83938144; font-size: .75rem; }
+.detailFacts dt { font-weight: 600; }
+.detailFacts dd { margin: 0; overflow-wrap: anywhere; }
+.sourceQuality { margin-top: .6rem; border-top: 1px solid #83938166; font-size: .74rem; overflow-wrap: anywhere; }
+.sourceQuality > summary { min-height: 44px; padding: .65rem 0; font-weight: 600; }
+.sourceCredit { font-size: .67rem !important; }
 .locatePlace { margin: .35rem .75rem; }
 .resultList, .searchResults ul, .stopList { list-style: none; padding: 0; margin: .4rem 0 0; }
 .resultList li + li { border-top: 1px solid #37544a25; }
@@ -111,9 +118,11 @@
 .map :global(.leaflet-control-zoom a) { width: 44px; height: 44px; line-height: 44px; color: #173337; }
 .map :global(.maplibregl-ctrl-group button) { width: 44px; height: 44px; }
 .map :global(.planner-marker) { background: transparent; border: 0; }
-.map :global(.planner-pin) { display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #204f55; border: 2px solid #fff; color: #fff; font: 22px Arial,sans-serif; box-shadow: 0 2px 8px #183c3c50; }
-.map :global(.planner-cluster) { font-size: 14px; }
-.map :global(.planner-pin-selected) { outline: 3px solid #946c30; outline-offset: 3px; }
+.map :global(.planner-discovery-marker) { display: grid; place-items: center; }
+.map :global(.planner-pin) { display: grid; place-items: center; width: var(--pin-size, 24px); height: var(--pin-size, 24px); border-radius: 50%; background: #204f55; border: 1.5px solid #fffdf5; color: #fff; font: 12px Arial,sans-serif; box-shadow: 0 1px 4px #183c3c50; }
+.map :global(.planner-pin svg) { width: 65%; height: 65%; }
+.map :global(.planner-cluster) { font-weight: 600; }
+.map :global(.planner-pin-selected) { outline: 2px solid #946c30; outline-offset: 2px; }
 .map :global(.planner-stop) { width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; background: #21494b; color: #fff; border: 3px solid #fffaf0; font-size: 14px; font-weight: 700; }
 .map :global(.planner-stop-selected) { background: #946c30; }
 @media (max-width: 767px) {

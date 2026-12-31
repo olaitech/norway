@@ -7,7 +7,7 @@ import { categoryColors, categoryLabels, categoryPaths } from "@/src/lib/travel-
 import { draftReducer, emptyDraft } from "@/src/lib/travel-planner/draft";
 import { distanceKm, distanceToPathKm } from "@/src/lib/travel-planner/geometry";
 import { pilotPlaces, placeStatus, searchablePlaces } from "@/src/lib/travel-planner/places";
-import { discoverPlaces, loadDiscoveryData } from "@/src/lib/travel-planner/discovery";
+import { discoverPlaces, loadDiscoveryData, needsLofoten } from "@/src/lib/travel-planner/discovery";
 import { deduplicatePlaces } from "@/src/lib/travel-planner/geographic";
 import { fixtureProvider, pendingProviders, PreviewProviderClient, type Scenario } from "@/src/lib/travel-planner/providers";
 import { intersectPilot, pilotBounds } from "@/src/lib/travel-planner/policy";
@@ -21,6 +21,7 @@ import { PlannerNotes } from "./PlannerNotes";
 import { AssistPanel, ItineraryPanel, PlaceDetails, ScenicPanel } from "./PlannerPanels";
 import { usePlannerLocation } from "./usePlannerLocation";
 import { useWorkspaceMode } from "./useWorkspaceMode";
+import { displayPlaceName } from "@/src/lib/travel-planner/presentation";
 import styles from "./TravelPlanner.module.css";
 
 type Mode = "plan" | "explore" | "scenic" | "assist";
@@ -45,6 +46,7 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
   const [selectedRecord, setSelectedRecord] = useState<PlannerFeature | null>(null);
   const [realData, setRealData] = useState<PlannerFeature[]>([]);
   const [dataError, setDataError] = useState(false);
+  const [dataPartial, setDataPartial] = useState(false);
   const [focus, setFocus] = useState<Coordinates | null>(null);
   const [fitPoints, setFitPoints] = useState<Coordinates[] | null>(null);
   const [draft, dispatch] = useReducer(draftReducer, emptyDraft);
@@ -62,11 +64,12 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
   const roadRouting = useRoadRouting(draft.stops, dataset === "real");
   const roadRoute = roadRouting.selected;
   const proximity = useMemo(() => roadRoute ? routeIndex(roadRoute) : null, [roadRoute]);
+  const includeLofoten = needsLofoten(viewport) || draft.stops.some((s) => s.place.region === "lofoten");
   useEffect(() => {
     let cancelled = false;
-    void loadDiscoveryData().then((data) => { if (!cancelled) { setRealData(data); setDataError(false); } }).catch(() => { if (!cancelled) setDataError(true); });
+    void loadDiscoveryData(includeLofoten).then((data) => { if (!cancelled) { setRealData(data.features); setDataError(!data.features.length); setDataPartial(!!data.failed.length); } }).catch(() => { if (!cancelled) setDataError(true); });
     return () => { cancelled = true; };
-  }, [refresh]);
+  }, [refresh, includeLofoten]);
   const realPool = useMemo(() => deduplicatePlaces([...realData, ...draft.stops.filter((stop) => stop.place.provenance === "kartverket-ssr").map((stop) => stop.place), ...(selectedRecord?.provenance === "kartverket-ssr" ? [selectedRecord] : [])]), [realData, draft.stops, selectedRecord]);
   const placeRegistry = useMemo(() => new Map([...searchablePlaces, ...realPool, ...(selectedRecord ? [selectedRecord] : []), ...draft.stops.map((stop) => stop.place)].map((place) => [place.id, place])), [realPool, selectedRecord, draft.stops]);
   const onViewport = useCallback((view: Viewport) => { setViewport(view); setHasViewport(true); setSearchedView((current) => current ?? view); }, []);
@@ -142,7 +145,7 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
     role={fullscreen ? "dialog" : "region"} aria-modal={fullscreen || undefined}
     aria-labelledby="planner-heading" data-lenis-prevent data-comparison-view={JSON.stringify(viewport)}>
     <header className={styles.workspaceHeader}>
-      <div className={styles.intro}><p className={styles.eyebrow}><Compass size={13} aria-hidden="true" /> HELGELAND / FV17</p><h2 id="planner-heading">Norway, at your pace.</h2></div>
+      <div className={styles.intro}><p className={styles.eyebrow}><Compass size={13} aria-hidden="true" /> {needsLofoten(viewport) ? "WESTERN LOFOTEN / PILOT" : "HELGELAND / FV17"}</p><h2 id="planner-heading">Norway, at your pace.</h2></div>
       <span className={styles.previewBadge}>Local preview · {dataset === "real" ? "real geography" : dataset === "fixtures" ? "TEST DATA" : "provider disabled"}</span>
       <div className={styles.workspaceActions}>
         <button type="button" title={fullscreen ? "Exit fullscreen (Escape)" : "Enter fullscreen workspace"} aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"} onClick={() => void (fullscreen ? exit() : enter())}>{fullscreen ? <Minimize size={18} aria-hidden="true" /> : <Maximize size={18} aria-hidden="true" />}</button>
@@ -185,6 +188,8 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
               <label>Map engine<select value={engine} onChange={(event) => onEngineChange(event.target.value as MapEngine)}><option value="leaflet">Leaflet · Kartverket preferred</option><option value="maplibre">MapLibre · OpenFreeMap alternative</option></select></label>
               {engine === "leaflet" ? <label>Basemap<select value={basemap} onChange={(event) => setBasemap(event.target.value as RasterBasemap)}>{Object.entries(basemaps).map(([id, value]) => <option key={id} value={id}>{value.label}</option>)}</select></label> : <p>Natural land cover. No DEM terrain or live overlays.</p>}
               <label>{sketch || roadCorridor && roadRoute ? "Corridor width each side" : "Discovery radius"}<select value={radius} onChange={(event) => setRadius(Number(event.target.value))}>{[1, 5, 15, 25].map((value) => <option key={value} value={value}>{value} km</option>)}</select></label>
+              <button type="button" onClick={() => { setFocus(null); setFitPoints([[11.8, 65.3], [13.4, 66.45]]); }}>Show Helgeland pilot</button>
+              <button type="button" onClick={() => { setFocus(null); setFitPoints([[12.95, 67.85], [13.65, 68.25]]); }}>Show Lofoten pilot</button>
               <button type="button" onClick={location.active ? location.stop : location.start}><LocateFixed size={16} aria-hidden="true" />{location.active ? "Stop location" : "Start location"}</button>
               {location.position ? <button type="button" onClick={() => { setFitPoints(null); setFocus([...location.position!.coordinates]); }}>Show current position</button> : null}
             </div><p role="status">{location.status} Permission required; latest fix in memory only. No history or automatic follow.</p>
@@ -195,9 +200,10 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
             {selected ? <><PlaceDetails place={selected} outside={outside} repeated={draft.stops.some((stop) => stop.place.id === selected.id)} allowRepeat={allowRepeat} onRepeat={setAllowRepeat} onAdd={() => addPlace(selected)} full={draft.stops.length >= 8} onClose={() => { setSelectedId(null); document.getElementById("results-heading")?.focus({ preventScroll: true }); }} /><button type="button" className={styles.locatePlace} onClick={() => selectPlace(selected, true)}>Show selected place on map</button></> : null}
             <section id="planner-results" className={styles.results} aria-labelledby="results-heading"><div className={styles.panelHeading}><h3 id="results-heading" tabIndex={-1}>Along the way</h3><span>{features.length} {dataset === "fixtures" ? "samples" : "places"}</span></div>
               <p role="status" className={styles.resultStatus}>{!query ? "No valid map area selected." : !result ? dataset === "real" ? "Loading downloaded places…" : "Loading sample results…" : `${result.status === "unavailable" ? "Unavailable · " : ""}${result.message}`}</p>
+              {dataset === "real" && dataPartial ? <p role="status">Some regional data could not load. Available places and your route are kept. <button type="button" onClick={() => setRefresh((v) => v + 1)}>Retry regional data</button></p> : null}
               {result && result.status !== "ready" ? <button type="button" onClick={() => setRefresh((value) => value + 1)}>Try again</button> : null}
               {result?.status === "ready" && !features.length ? <p>No places in this dataset match the current view, zoom or filters. Zoom in for services. This does not establish that real facilities are absent.</p> : null}
-              <ul className={styles.resultList}>{features.map((place) => <li key={place.id}><button type="button" aria-pressed={selectedId === place.id} onClick={() => selectPlace(place, false)}><span className={styles.resultIcon} style={{ backgroundColor: categoryColors[place.category] }}><CategoryIcon category={place.category} /></span><span><small>{categoryLabels[place.category]} · {place.provenance === "synthetic-fixture" ? "TEST DATA" : place.provenance === "kartverket-ssr" ? "KARTVERKET" : "OSM SNAPSHOT"}</small><strong>{place.name}</strong>{roadCorridor && proximity ? <small>{proximity(place.coordinates, radius)?.toFixed(1)} km from selected route · not driving distance</small> : query?.corridor ? <small>{distanceToPathKm(place.coordinates, query.corridor.coordinates).toFixed(1)} km from straight-line preview · not driving distance</small> : query?.area ? <small>{distanceKm(place.coordinates, query.area.center).toFixed(1)} km from map centre</small> : null}</span></button></li>)}</ul>
+              <ul className={styles.resultList}>{features.map((place) => <li key={place.id}><button type="button" aria-pressed={selectedId === place.id} onClick={() => selectPlace(place, false)}><span className={styles.resultIcon} style={{ backgroundColor: categoryColors[place.category] }}><CategoryIcon category={place.category} /></span><span><small>{categoryLabels[place.category]} · {place.provenance === "synthetic-fixture" ? "TEST DATA" : place.provenance === "kartverket-ssr" ? "KARTVERKET" : "OSM SNAPSHOT"}</small><strong>{displayPlaceName(place)}</strong>{roadCorridor && proximity ? <small>{proximity(place.coordinates, radius)?.toFixed(1)} km from selected route · not driving distance</small> : query?.corridor ? <small>{distanceToPathKm(place.coordinates, query.corridor.coordinates).toFixed(1)} km from straight-line preview · not driving distance</small> : query?.area ? <small>{distanceKm(place.coordinates, query.area.center).toFixed(1)} km from map centre</small> : null}</span></button></li>)}</ul>
             </section>
           </>}
           <PlannerNotes dataset={dataset} scenario={scenario} onDataset={setDataset} onScenario={setScenario} />

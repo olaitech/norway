@@ -1,6 +1,7 @@
 import { basemaps, type RasterBasemap } from "./basemaps";
 import { comparisonView, viewportCenter } from "./comparison";
 import { categoryColors, iconMarkup } from "./category-icons";
+import { displayPlaceName, markerSize, markerTargetSize, pathAppearance } from "./presentation";
 import type { MapCallbacks, MapHandle, PlannerFeature } from "./types";
 
 export async function createLeafletMap(container: HTMLElement, basemap: RasterBasemap, callbacks: MapCallbacks): Promise<MapHandle> {
@@ -33,26 +34,34 @@ export async function createLeafletMap(container: HTMLElement, basemap: RasterBa
     if (destroyed) return;
     markers.clearLayers();
     paths.clearLayers();
-    for (const feature of features) if (feature.geometry) L.polyline(feature.geometry.map((point) => [point[1], point[0]]), { color: "#49643e", weight: 3, dashArray: "3 4", interactive: false }).addTo(paths);
+    for (const feature of [...features].sort((a, b) => Number(a.id === selected) - Number(b.id === selected))) if (feature.geometry) {
+      const chosen = feature.id === selected, line = feature.geometry.map((point) => [point[1], point[0]] as [number, number]);
+      const weight = chosen ? pathAppearance.selectedWidth : pathAppearance.width;
+      L.polyline(line, { color: chosen ? pathAppearance.selectedCasing : pathAppearance.casing, weight: weight + 3, opacity: .95, interactive: false }).addTo(paths);
+      L.polyline(line, { color: chosen ? pathAppearance.selectedColor : pathAppearance.color, weight, dashArray: chosen ? undefined : "7 4", opacity: 1, interactive: false }).addTo(paths);
+      L.polyline(line, { color: "transparent", weight: 20 }).on("click", () => callbacks.select(feature.id)).addTo(paths);
+    }
     // A small screen-space grid keeps the comparison readable without another plugin.
     const groups = new Map<string, PlannerFeature[]>();
     for (const feature of features) {
       const point = map.project([feature.coordinates[1], feature.coordinates[0]], map.getZoom());
-      const key = map.getZoom() >= 12 ? feature.id : `${Math.floor(point.x / 54)}:${Math.floor(point.y / 54)}`;
+      const key = map.getZoom() >= 14 || feature.id === selected ? feature.id : `${Math.floor(point.x / 54)}:${Math.floor(point.y / 54)}`;
       groups.set(key, [...(groups.get(key) ?? []), feature]);
     }
     for (const group of groups.values()) {
       const feature = group[0];
       const button = document.createElement("span");
+      button.style.setProperty("--pin-size", `${markerSize(map.getZoom(), container.clientWidth < 600, selected === feature.id, group.length > 1)}px`);
       button.className = `planner-pin ${group.length > 1 ? "planner-cluster" : ""} ${selected === feature.id ? "planner-pin-selected" : ""}`;
       if (group.length > 1) button.textContent = String(group.length);
       else { button.innerHTML = iconMarkup(feature.category); button.style.backgroundColor = categoryColors[feature.category]; }
       const marker = L.marker([feature.coordinates[1], feature.coordinates[0]], {
-        keyboard: true, autoPanOnFocus: false, alt: group.length > 1 ? `${group.length} mapped places. Zoom in.` : feature.name,
-        title: group.length > 1 ? `${group.length} mapped places` : feature.name,
-        icon: L.divIcon({ className: "planner-marker", html: button, iconSize: [36, 36], iconAnchor: [18, 18] }),
+        keyboard: true, autoPanOnFocus: false, alt: group.length > 1 ? `${group.length} mapped places. Zoom in.` : displayPlaceName(feature),
+        title: group.length > 1 ? `${group.length} mapped places` : displayPlaceName(feature),
+        zIndexOffset: selected === feature.id ? 500 : 0,
+        icon: L.divIcon({ className: "planner-marker planner-discovery-marker", html: button, iconSize: [markerTargetSize, markerTargetSize], iconAnchor: [markerTargetSize / 2, markerTargetSize / 2] }),
       }).addTo(markers);
-      marker.getElement()?.setAttribute("aria-label", group.length > 1 ? `${group.length} mapped places. Zoom in.` : feature.name);
+      marker.getElement()?.setAttribute("aria-label", group.length > 1 ? `${group.length} mapped places. Zoom in.` : displayPlaceName(feature));
       const activate = () => {
         if (group.length > 1) map.setView(marker.getLatLng(), Math.min(map.getZoom() + 2, 15), { animate: false });
         else callbacks.select(feature.id);
@@ -68,7 +77,7 @@ export async function createLeafletMap(container: HTMLElement, basemap: RasterBa
   }
   map.on("moveend", reportViewport);
   map.on("zoomend", render);
-  const resize = new ResizeObserver(() => { if (!destroyed) map.invalidateSize(); });
+  const resize = new ResizeObserver(() => { if (!destroyed) { map.invalidateSize(); render(); } });
   resize.observe(container);
   reportViewport();
   return {

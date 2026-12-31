@@ -1,4 +1,4 @@
-import { validCoordinates } from "./geometry";
+import { distanceKm, validCoordinates } from "./geometry";
 import type { PlannerFeature } from "./types";
 
 export function normalizedName(value: string) {
@@ -42,13 +42,21 @@ export function parseSsr(payload: unknown, retrievedAt: string): PlannerFeature[
 /** Never merge ferry quays/businesses merely because they are close together. */
 export function deduplicatePlaces(places: PlannerFeature[]): PlannerFeature[] {
   const found = new Map<string, PlannerFeature>();
-  const identities = new Map<string, string>();
+  const identities = new Map<string, string[]>();
   for (const place of places) {
-    const identity = identities.get(place.id) ?? (place.wikidata && /^Q\d+$/.test(place.wikidata) ? `wiki:${place.wikidata}:${place.category}:${normalizedName(place.kind ?? "")}` : place.id);
-    identities.set(place.id, identity);
+    // Brand/operator Wikidata IDs must never collapse shops, quays or neighbouring businesses.
+    const key = ["places", "nature", "culture", "viewpoints"].includes(place.category) && place.wikidata && /^Q\d+$/.test(place.wikidata) ? `${place.wikidata}:${place.category}:${normalizedName(place.kind ?? "")}:${normalizedName(place.name)}` : null;
+    const identity = found.has(place.id) ? place.id : key ? identities.get(key)?.find((id) => {
+      const p = found.get(id)!;
+      return p.source?.provider !== place.source?.provider && !!p.geometry === !!place.geometry && distanceKm(p.coordinates, place.coordinates) <= .05;
+    }) ?? place.id : place.id;
+    if (key && !(identities.get(key) ?? []).includes(identity)) identities.set(key, [...(identities.get(key) ?? []), identity]);
     const previous = found.get(identity);
     if (!previous) { found.set(identity, place); continue; }
-    found.set(identity, { ...previous, aliases: [...new Set([...(previous.aliases ?? []), place.name, ...(place.aliases ?? [])])], otherSources: [...(previous.otherSources ?? []), ...(place.source && (place.source.provider !== previous.source?.provider || place.source.id !== previous.source?.id) && !(previous.otherSources ?? []).some((source) => source.provider === place.source?.provider && source.id === place.source?.id) ? [place.source] : [])] });
+    const updated = (p: PlannerFeature) => Date.parse(p.source?.updatedAt ?? p.source?.retrievedAt ?? "") || 0;
+    const primary = previous.id === place.id && (updated(place) > updated(previous) || updated(place) === updated(previous) && (place.source?.retrievedAt ?? "") > (previous.source?.retrievedAt ?? "")) ? place : previous;
+    const sources = [...(previous.otherSources ?? []), ...(place.otherSources ?? []), ...(place.source ? [place.source] : [])].filter((s, index, all) => (s.provider !== previous.source?.provider || s.id !== previous.source?.id) && all.findIndex((v) => v.provider === s.provider && v.id === s.id) === index).slice(0, 8);
+    found.set(identity, { ...primary, aliases: [...new Set([...(previous.aliases ?? []), place.name, ...(place.aliases ?? [])])].slice(0, 50), otherSources: sources });
   }
   return [...found.values()];
 }

@@ -12,7 +12,8 @@ export default async function checkGeography(page) {
  const search=w.locator('#planner-place-search');await search.fill('Torghatten');await page.getByRole('button',{name:'Torghatten Official place name · Fjell',exact:false}).waitFor({timeout:10000});
  const before=await w.getAttribute('data-comparison-view');await page.getByRole('button',{name:'Torghatten Official place name · Fjell',exact:false}).click();
  check('official mountain selection preserves camera',await w.getAttribute('data-comparison-view')===before);
- check('official details show source id and retrieval date',(await panel.innerText()).includes('Source updated:')&&(await panel.innerText()).includes('© Kartverket / SSR'));
+ const sourceSummary=panel.locator('summary').filter({hasText:'Source & data quality'});await sourceSummary.focus();await page.keyboard.press('Enter');
+ check('official details show source id and retrieval date',(await panel.innerText()).includes('Source updated:')&&(await panel.innerText()).includes('© Kartverket / SSR'));await page.keyboard.press('Enter');
  await w.getByRole('button',{name:'Show selected place on map',exact:true}).click();await page.waitForTimeout(450);
  for(let i=0;i<4;i++){await w.getByRole('button',{name:'Zoom in',exact:true}).click();await page.waitForTimeout(300);}
  check('zoom reveals OSM facilities',(await panel.innerText()).includes('OSM SNAPSHOT'));
@@ -28,7 +29,7 @@ export default async function checkGeography(page) {
  await w.getByRole('button',{name:'Show full route',exact:true}).click();await panel.locator('summary').filter({hasText:'Route details and nearby places'}).click();await panel.getByRole('checkbox',{name:'Show a straight-line preview',exact:true}).check();
  check('corridor explicitly remains schematic',(await w.innerText()).includes('STRAIGHT-LINE PREVIEW · not a road route'));
  await w.getByRole('complementary').getByRole('button',{name:'Explore',exact:true}).click();
- await w.getByRole('button',{name:'Categories · 12/12',exact:true}).click();await w.getByRole('button',{name:'Clear categories',exact:true}).click();check('empty category filter hides records',await page.locator('#planner-results li').count()===0);await w.getByRole('button',{name:'Show all categories',exact:true}).click();await w.getByRole('button',{name:'Close category filters',exact:true}).click();
+ await w.getByRole('button',{name:'Categories · 14/14',exact:true}).click();await w.getByRole('button',{name:'Clear categories',exact:true}).click();check('empty category filter hides records',await page.locator('#planner-results li').count()===0);await w.getByRole('button',{name:'Show all categories',exact:true}).click();await w.getByRole('button',{name:'Close category filters',exact:true}).click();
  await panel.evaluate(n=>n.scrollTop=0);await page.screenshot({path:'output/playwright/travel-planner-phase3a-discovery/leaflet-desktop.png'});
  await w.getByRole('button',{name:'Map options',exact:true}).click();await w.getByRole('combobox',{name:'Map engine',exact:true}).selectOption('maplibre');await w.locator('canvas.maplibregl-canvas').waitFor();await page.waitForTimeout(2500);check('alternative engine preserves route',await w.getByRole('button',{name:'My route · 2/8',exact:true}).count()===1);
  await w.getByRole('button',{name:'Close map options',exact:true}).click();await panel.evaluate(n=>n.scrollTop=0);await page.screenshot({path:'output/playwright/travel-planner-phase3a-discovery/maplibre-desktop.png'});

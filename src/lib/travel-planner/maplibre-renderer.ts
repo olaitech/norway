@@ -3,6 +3,7 @@ import { vectorStyleUrl } from "./basemaps";
 import { comparisonView, comparisonZoom, vectorZoom, viewportCenter } from "./comparison";
 import { categories, type DraftStop, type MapCallbacks, type MapHandle, type PlannerFeature, type PlannerSketch, type PositionFix } from "./types";
 import { categoryImage } from "./category-icons";
+import { markerSize, markerTargetSize, pathAppearance } from "./presentation";
 import type { RoadRoute } from "./road-route";
 
 // Original palette applied to the provider's Liberty style. Preserve source credits.
@@ -52,15 +53,28 @@ export async function createVectorMap(container: HTMLElement, callbacks: MapCall
   };
   function render() {
     if (!loaded || destroyed) return;
-    void map.getSource<GeoJSONSource>("planner-paths")?.setData({ type: "FeatureCollection", features: features.flatMap((feature) => feature.geometry ? [{ type: "Feature", properties: { id: feature.id }, geometry: { type: "LineString", coordinates: feature.geometry } }] : []) }).catch(() => { if (!destroyed) callbacks.error(); });
+    void map.getSource<GeoJSONSource>("planner-paths")?.setData({ type: "FeatureCollection", features: features.flatMap((feature) => feature.geometry ? [{ type: "Feature", properties: { id: feature.id, selected: feature.id === selectedId }, geometry: { type: "LineString", coordinates: feature.geometry } }] : []) }).catch(() => { if (!destroyed) callbacks.error(); });
     const source = map.getSource<GeoJSONSource>("planner-samples");
+    const points = features.map((feature) => ({
+      type: "Feature" as const, geometry: { type: "Point" as const, coordinates: feature.coordinates },
+      properties: { id: feature.id, name: feature.name, category: feature.category, selected: feature.id === selectedId },
+    }));
     void source?.setData({
       type: "FeatureCollection",
-      features: features.map((feature) => ({
-        type: "Feature", geometry: { type: "Point", coordinates: feature.coordinates },
-        properties: { id: feature.id, name: feature.name, category: feature.category, selected: feature.id === selectedId },
-      })),
+      features: points.filter((point) => !point.properties.selected),
     }).catch(() => { if (!destroyed) callbacks.error(); });
+    void map.getSource<GeoJSONSource>("planner-selection")?.setData({ type: "FeatureCollection", features: points.filter((point) => point.properties.selected) }).catch(() => { if (!destroyed) callbacks.error(); });
+    renderMarkerSizes();
+  }
+  function renderMarkerSizes() {
+    if (!loaded || destroyed) return;
+    const zoom = comparisonZoom(map.getZoom()), compact = container.clientWidth < 600;
+    const size = markerSize(zoom, compact), chosen = markerSize(zoom, compact, true);
+    map.setPaintProperty("planner-points", "circle-radius", ["case", ["get", "selected"], chosen / 2 + 2, size / 2]);
+    map.setLayoutProperty("planner-icons", "icon-size", ["case", ["get", "selected"], chosen / 32, size / 32]);
+    map.setPaintProperty("planner-selection-point", "circle-radius", chosen / 2 + 2);
+    map.setLayoutProperty("planner-selection-icon", "icon-size", chosen / 32);
+    map.setPaintProperty("planner-clusters", "circle-radius", markerSize(zoom, compact, false, true) / 2);
   }
   function renderPosition() {
     if (!loaded || destroyed) return;
@@ -86,15 +100,21 @@ export async function createVectorMap(container: HTMLElement, callbacks: MapCall
     if (destroyed) return;
     for (const category of categories) map.addImage(`category-${category}`, categoryImage(category), { pixelRatio: 2 });
     map.addSource("planner-paths", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
-    map.addLayer({ id: "planner-path-lines", type: "line", source: "planner-paths", paint: { "line-color": "#49643e", "line-width": 3, "line-dasharray": [1, 2] } });
+    map.addLayer({ id: "planner-path-casing", type: "line", source: "planner-paths", layout: { "line-cap": "round", "line-join": "round", "line-sort-key": ["case", ["get", "selected"], 1, 0] }, paint: { "line-color": ["case", ["get", "selected"], pathAppearance.selectedCasing, pathAppearance.casing], "line-width": ["case", ["get", "selected"], pathAppearance.selectedWidth + 3, pathAppearance.width + 3] } });
+    map.addLayer({ id: "planner-path-lines", type: "line", source: "planner-paths", filter: ["!=", ["get", "selected"], true], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": pathAppearance.color, "line-width": pathAppearance.width, "line-dasharray": [2.3, 1.3] } });
+    map.addLayer({ id: "planner-selected-path", type: "line", source: "planner-paths", filter: ["==", ["get", "selected"], true], layout: { "line-cap": "round", "line-join": "round" }, paint: { "line-color": pathAppearance.selectedColor, "line-width": pathAppearance.selectedWidth } });
+    map.addLayer({ id: "planner-path-hit", type: "line", source: "planner-paths", paint: { "line-width": 20, "line-opacity": 0 } });
     map.addSource("planner-roads", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({ id: "planner-road-lines", type: "line", source: "planner-roads", filter: ["!=", ["get", "ferry"], true], paint: { "line-color": ["case", ["get", "selected"], "#1261b8", "#68757d"], "line-width": ["case", ["get", "selected"], 5, 4] } });
     map.addLayer({ id: "planner-ferry-lines", type: "line", source: "planner-roads", filter: ["==", ["get", "ferry"], true], paint: { "line-color": ["case", ["get", "selected"], "#1261b8", "#68757d"], "line-width": 5, "line-dasharray": [2, 2] } });
-    map.addSource("planner-samples", { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterMaxZoom: vectorZoom(11), clusterRadius: 42 });
-    map.addLayer({ id: "planner-clusters", type: "circle", source: "planner-samples", filter: ["has", "point_count"], paint: { "circle-color": "#204f55", "circle-radius": 21, "circle-stroke-color": "#f4efe2", "circle-stroke-width": 2 } });
+    map.addSource("planner-samples", { type: "geojson", data: { type: "FeatureCollection", features: [] }, cluster: true, clusterMaxZoom: vectorZoom(13), clusterRadius: 42 });
+    map.addLayer({ id: "planner-clusters", type: "circle", source: "planner-samples", filter: ["has", "point_count"], paint: { "circle-color": "#204f55", "circle-radius": 13, "circle-stroke-color": "#f4efe2", "circle-stroke-width": 1.5 } });
     map.addLayer({ id: "planner-counts", type: "symbol", source: "planner-samples", filter: ["has", "point_count"], layout: { "text-field": ["get", "point_count_abbreviated"], "text-font": ["Noto Sans Regular"], "text-size": 13 }, paint: { "text-color": "#ffffff" } });
     map.addLayer({ id: "planner-points", type: "circle", source: "planner-samples", filter: ["!", ["has", "point_count"]], paint: { "circle-color": ["case", ["get", "selected"], "#946c30", "#204f55"], "circle-radius": ["case", ["get", "selected"], 21, 16], "circle-stroke-color": "#ffffff", "circle-stroke-width": 2 } });
     map.addLayer({ id: "planner-icons", type: "symbol", source: "planner-samples", filter: ["!", ["has", "point_count"]], layout: { "icon-image": ["concat", "category-", ["get", "category"]], "icon-size": 1, "icon-allow-overlap": true } });
+    map.addSource("planner-selection", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "planner-selection-point", type: "circle", source: "planner-selection", paint: { "circle-color": "#946c30", "circle-radius": 16, "circle-stroke-color": "#fffdf5", "circle-stroke-width": 2 } });
+    map.addLayer({ id: "planner-selection-icon", type: "symbol", source: "planner-selection", layout: { "icon-image": ["concat", "category-", ["get", "category"]], "icon-size": 1, "icon-allow-overlap": true } });
     map.addSource("planner-sketch", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({ id: "planner-sketch-line", type: "line", source: "planner-sketch", paint: { "line-color": "#ac592d", "line-width": 4, "line-dasharray": [2, 2] } });
     map.addSource("planner-itinerary", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
@@ -105,20 +125,32 @@ export async function createVectorMap(container: HTMLElement, callbacks: MapCall
     loaded = true;
     render(); renderRoutes(); renderPosition(); renderItinerary(); reportViewport(); callbacks.ready();
   });
-  map.on("click", "planner-points", (event) => {
-    const id = event.features?.[0]?.properties?.id;
+  map.on("click", async (event) => {
+    if (!loaded || destroyed) return;
+    // Keep a 44 px square target around the true point, independently of its visual size.
+    const half = markerTargetSize / 2;
+    const nearby = map.queryRenderedFeatures([[event.point.x - half, event.point.y - half], [event.point.x + half, event.point.y + half]], { layers: ["planner-points", "planner-selection-point", "planner-clusters", "planner-stop-circles"] }).filter((f) => {
+      if (f.geometry.type !== "Point") return false;
+      const p = map.project([f.geometry.coordinates[0], f.geometry.coordinates[1]]);
+      return Math.abs(p.x - event.point.x) <= half && Math.abs(p.y - event.point.y) <= half;
+    }).sort((a, b) => {
+      const distance = (f: typeof a) => f.geometry.type === "Point" ? map.project([f.geometry.coordinates[0], f.geometry.coordinates[1]]).dist(event.point) : Infinity;
+      return distance(a) - distance(b);
+    });
+    const feature = nearby[0];
+    if (feature?.geometry.type === "Point" && feature.properties?.cluster_id !== undefined) {
+      try {
+        const zoom = await map.getSource<GeoJSONSource>("planner-samples")!.getClusterExpansionZoom(Number(feature.properties.cluster_id));
+        if (!destroyed) map.easeTo({ center: [feature.geometry.coordinates[0], feature.geometry.coordinates[1]], zoom, duration: 0 });
+      } catch { if (!destroyed) callbacks.error(); }
+      return;
+    }
+    const id = feature?.properties?.id ?? map.queryRenderedFeatures(event.point, { layers: ["planner-path-hit"] })[0]?.properties?.id;
     if (typeof id === "string") callbacks.select(id);
   });
-  for (const layer of ["planner-icons", "planner-stop-circles"]) map.on("click", layer, (event) => { const id = event.features?.[0]?.properties?.id; if (typeof id === "string") callbacks.select(id); });
-  map.on("click", "planner-clusters", async (event) => {
-    const feature = event.features?.[0];
-    if (!feature || feature.geometry.type !== "Point") return;
-    try {
-      const zoom = await map.getSource<GeoJSONSource>("planner-samples")!.getClusterExpansionZoom(Number(feature.properties?.cluster_id));
-      if (!destroyed) map.easeTo({ center: [feature.geometry.coordinates[0], feature.geometry.coordinates[1]], zoom, duration: 0 });
-    } catch { if (!destroyed) callbacks.error(); }
-  });
-  for (const layer of ["planner-points", "planner-clusters"]) {
+  map.on("zoomend", renderMarkerSizes);
+  map.on("resize", renderMarkerSizes);
+  for (const layer of ["planner-points", "planner-selection-point", "planner-clusters", "planner-path-hit"]) {
     map.on("mouseenter", layer, () => { map.getCanvas().style.cursor = "pointer"; });
     map.on("mouseleave", layer, () => { map.getCanvas().style.cursor = ""; });
   }

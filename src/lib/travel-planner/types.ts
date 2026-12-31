@@ -1,6 +1,6 @@
 export const categories = [
   "charging", "fuel", "food", "groceries", "camping", "stays",
-  "hiking", "viewpoints", "culture", "facilities", "ferries", "places",
+  "hiking", "viewpoints", "culture", "facilities", "ferries", "places", "nature", "transport",
 ] as const;
 
 export type Category = (typeof categories)[number];
@@ -22,6 +22,20 @@ export type PlannerFeature = {
   geometry?: Coordinates[];
   source?: PlaceSource;
   otherSources?: PlaceSource[];
+  region?: "helgeland" | "lofoten";
+  verification?: "source-record" | "sample-corroborated";
+  verificationNote?: string;
+  attributes?: GeographicAttributes;
+};
+export type GeographicAttributes = {
+  elevationMeters?: number;
+  mappedLengthMeters?: number;
+  difficulty?: string;
+  surface?: string;
+  seasonal?: string;
+  footAccess?: string;
+  wheelchair?: string;
+  drinkingWater?: string;
 };
 export type PlaceSource = {
   provider: "kartverket-ssr" | "openstreetmap";

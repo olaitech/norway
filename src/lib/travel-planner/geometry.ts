@@ -11,6 +11,13 @@ export function distanceKm(a: Coordinates, b: Coordinates) {
   const h = Math.sin(dLat / 2) ** 2 + Math.cos(radians(a[1])) * Math.cos(radians(b[1])) * Math.sin(dLon / 2) ** 2;
   return 2 * earthKm * Math.asin(Math.sqrt(Math.min(1, Math.max(0, h))));
 }
+/** Length of the supplied mapped line only; never a complete hike or road distance. */
+export function mappedSegmentLengthMeters(line: Coordinates[] | undefined): number | null {
+  if (!Array.isArray(line) || line.length < 2 || line.length > 1000 || !line.every((p) => Array.isArray(p) && validCoordinates(p))) return null;
+  let meters = 0;
+  for (let i = 1; i < line.length; i++) meters += distanceKm(line[i - 1], line[i]) * 1000;
+  return Number.isFinite(meters) && meters > 0 ? meters : null;
+}
 function bearing(a: Coordinates, b: Coordinates) {
   const dLon = radians(b[0] - a[0]), aLat = radians(a[1]), bLat = radians(b[1]);
   return Math.atan2(Math.sin(dLon) * Math.cos(bLat), Math.cos(aLat) * Math.sin(bLat) - Math.sin(aLat) * Math.cos(bLat) * Math.cos(dLon));

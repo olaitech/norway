@@ -5,6 +5,7 @@ import { ArrowDown, ArrowUp, ArrowDownUp, Ellipsis, MapPin, Pencil, Plus, Rotate
 import type { DraftAction, DraftState } from "@/src/lib/travel-planner/draft";
 import { placeStatus } from "@/src/lib/travel-planner/places";
 import type { PlannerFeature } from "@/src/lib/travel-planner/types";
+import { displayPlaceName, geographicFacts, placeTypeLabel } from "@/src/lib/travel-planner/presentation";
 import styles from "./TravelPlanner.module.css";
 
 export function ItineraryPanel({ draft, dispatch, onSearch, onSelect, onLocate, selectedId, onMessage, corridor, onCorridor, radius, hasRoadRoute }: {
@@ -59,7 +60,39 @@ export function ItineraryPanel({ draft, dispatch, onSearch, onSelect, onLocate, 
 }
 
 export function PlaceDetails({ place, outside, repeated, allowRepeat, onRepeat, onAdd, onClose, full }: { place: PlannerFeature; outside: boolean; repeated: boolean; allowRepeat: boolean; onRepeat: (value: boolean) => void; onAdd: () => void; onClose: () => void; full: boolean }) {
-  return <section className={styles.detail} aria-labelledby="selected-feature"><div className={styles.detailHeading}><span className={styles.badge}>{placeStatus(place)}</span><button type="button" aria-label="Close place details" onClick={onClose}><X size={16} aria-hidden="true" /></button></div><h3 id="selected-feature">{place.name}</h3><p>{place.description}</p>{outside ? <p className={styles.outside}>Not shown by the current filters. Your selection is kept.</p> : null}<p>Extra driving distance, opening hours, prices and live availability are unavailable.</p>{place.source ? <div><p><a href={place.source.url} target="_blank" rel="noreferrer">Source: {place.source.provider === "kartverket-ssr" ? "© Kartverket / SSR" : "© OpenStreetMap contributors"}</a> · {place.source.id} · {place.source.licence}</p><p>Source updated: {place.source.updatedAt?.slice(0, 10) ?? "not supplied"}. Retrieved: {place.source.retrievedAt.slice(0, 10)}. Position: {place.coordinates[1].toFixed(5)}, {place.coordinates[0].toFixed(5)}.</p>{place.access ? <p>Mapped access: {place.access}. Confirm current permission locally.</p> : <p>Current access permission is not verified.</p>}</div> : null}{repeated ? <label><input type="checkbox" checked={allowRepeat} onChange={(event) => onRepeat(event.target.checked)} /> Allow another visit to this place</label> : null}<button type="button" disabled={full} onClick={onAdd}>Add to route</button></section>;
+  const hiking = place.category === "hiking", geography = hiking || place.category === "nature" || !!place.geometry;
+  const imported = !!place.source;
+  return <section className={styles.detail} aria-labelledby="selected-feature">
+    <div className={styles.detailHeading}><span className={styles.badge}>{imported ? placeTypeLabel(place) : placeStatus(place)}</span><button type="button" aria-label="Close place details" onClick={onClose}><X size={16} aria-hidden="true" /></button></div>
+    <h3 id="selected-feature">{displayPlaceName(place)}</h3>
+    {!imported ? <p>{place.description}</p> : null}
+    <GeographicDetails place={place} />
+    {geography ? <p>Mapped geography does not establish safety, accessibility, legal access or seasonal conditions. Check current conditions and permission locally.</p> : null}
+    {place.kind === "Drinking water point" ? <p>Current water quality has not been tested.</p> : null}
+    {outside ? <p className={styles.outside}>Not shown by the current filters. Your selection is kept.</p> : null}
+    {!hiking && !geography && place.category !== "places" ? <p>Opening hours, prices and live availability are unavailable.</p> : null}
+    {repeated ? <label><input type="checkbox" checked={allowRepeat} onChange={(event) => onRepeat(event.target.checked)} /> Allow another visit to this place</label> : null}
+    <button type="button" disabled={full} onClick={onAdd}>Add to route</button>
+    {place.source ? <>
+      <p className={styles.sourceCredit}><a href={place.source.url} target="_blank" rel="noreferrer">{place.source.provider === "kartverket-ssr" ? "© Kartverket / SSR" : "© OpenStreetMap contributors"}</a> · <a href={place.source.licenceUrl} target="_blank" rel="noreferrer">{place.source.licence}</a></p>
+      <details key={place.id} className={styles.sourceQuality}><summary>Source &amp; data quality</summary>
+        <p>{placeStatus(place)} · {place.source.id}</p>
+        <p>{place.verification === "sample-corroborated" ? "Sample corroborated: " + place.verificationNote : "Imported source record; not individually verified."}</p>
+        <p>{place.description}</p>
+        <p>Source updated: {place.source.updatedAt?.slice(0, 10) ?? "not supplied"}. Retrieved: {place.source.retrievedAt.slice(0, 10)}.</p>
+        <p>Position: {place.coordinates[1].toFixed(5)}, {place.coordinates[0].toFixed(5)}. Reference points may not mark entrances.</p>
+        {place.attributes?.elevationMeters !== undefined && ["hiking", "nature", "viewpoints"].includes(place.category) ? <p>Elevation is a source value, not an elevation profile.</p> : null}
+        {place.geometry ? <p>Length is estimated from the supplied line geometry{place.description.includes("Simplified") ? ", simplified by the original import" : ""}. It is not a complete hike or a road distance.</p> : null}
+        {!geography ? <p>{place.access ? `Mapped access: ${place.access}. ` : ""}Current permission and operating status are not verified. A source edit date is not a site inspection.</p> : place.access ? <p>Mapped access: {place.access}.</p> : null}
+        {place.otherSources?.map((s) => <p key={`${s.provider}:${s.id}`}><a href={s.url} target="_blank" rel="noreferrer">Additional source: {s.provider} · {s.id}</a> · <a href={s.licenceUrl} target="_blank" rel="noreferrer">{s.licence}</a></p>)}
+      </details>
+    </> : null}
+  </section>;
+}
+
+function GeographicDetails({ place }: { place: PlannerFeature }) {
+  const facts = geographicFacts(place);
+  return facts.length ? <><dl className={styles.detailFacts}>{facts.map(([label, value]) => <div key={label}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>{place.geometry ? <p>Geometry estimate · not a complete hike.</p> : null}</> : null;
 }
 
 export function ScenicPanel({ hasStops, onImport }: { hasStops: boolean; onImport: (append: boolean) => void }) {
