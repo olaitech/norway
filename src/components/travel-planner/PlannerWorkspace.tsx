@@ -18,6 +18,7 @@ import { useRoadRouting } from "./useRoadRouting";
 import { RoadRoutePanel } from "./RoadRoutePanel";
 import { routeIndex, routePoints, routeCredits } from "@/src/lib/travel-planner/road-route";
 import { PlannerNotes } from "./PlannerNotes";
+import { TripWeather } from "./PlannerWeather";
 import { AssistPanel, ItineraryPanel, PlaceDetails, ScenicPanel } from "./PlannerPanels";
 import { usePlannerLocation } from "./usePlannerLocation";
 import { useWorkspaceMode } from "./useWorkspaceMode";
@@ -194,7 +195,7 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
               {location.position ? <button type="button" onClick={() => { setFitPoints(null); setFocus([...location.position!.coordinates]); }}>Show current position</button> : null}
             </div><p role="status">{location.status} Permission required; latest fix in memory only. No history or automatic follow.</p>
           </section>
-          {panel === "itinerary" ? <><ItineraryPanel draft={draft} dispatch={dispatch} onSearch={searchFor} selectedId={selectedId} onSelect={(place) => selectPlace(place, false, "itinerary")} onLocate={(place) => selectPlace(place, true, "itinerary")} onMessage={setMessage} corridor={corridor} onCorridor={setCorridor} radius={radius} hasRoadRoute={!!roadRoute} /><RoadRoutePanel routing={roadRouting} corridor={roadCorridor} onCorridor={setRoadCorridor} onFit={(points) => { setFocus(null); setFitPoints(points); }} /> </> : <>
+          {panel === "itinerary" ? <><ItineraryPanel draft={draft} dispatch={dispatch} onSearch={searchFor} selectedId={selectedId} onSelect={(place) => selectPlace(place, false, "itinerary")} onLocate={(place) => selectPlace(place, true, "itinerary")} onMessage={setMessage} corridor={corridor} onCorridor={setCorridor} radius={radius} hasRoadRoute={!!roadRoute} /><RoadRoutePanel routing={roadRouting} corridor={roadCorridor} onCorridor={setRoadCorridor} onFit={(points) => { setFocus(null); setFitPoints(points); }} /><TripWeather stops={draft.stops} /> </> : <>
             {mode === "scenic" ? <ScenicPanel hasStops={draft.stops.length > 0} onImport={loadJourney} /> : null}
             {mode === "assist" ? <AssistPanel /> : null}
             {selected ? <><PlaceDetails place={selected} outside={outside} repeated={draft.stops.some((stop) => stop.place.id === selected.id)} allowRepeat={allowRepeat} onRepeat={setAllowRepeat} onAdd={() => addPlace(selected)} full={draft.stops.length >= 8} onClose={() => { setSelectedId(null); document.getElementById("results-heading")?.focus({ preventScroll: true }); }} /><button type="button" className={styles.locatePlace} onClick={() => selectPlace(selected, true)}>Show selected place on map</button></> : null}

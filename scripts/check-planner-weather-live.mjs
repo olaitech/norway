@@ -1,0 +1,14 @@
+// Owner-run, bounded validation via the existing local preview/cache only; never bypass it.
+import fs from 'node:fs';
+const origin=process.argv[2]??'http://127.0.0.1:3105',url=new URL(origin);
+if(!['127.0.0.1','localhost','[::1]'].includes(url.hostname)||url.protocol!=='http:'||url.pathname!=='/'||url.search||url.hash||url.username||url.password)throw Error('Use a loopback development origin.');
+const output='output/playwright/travel-planner-phase3c1/live';fs.mkdirSync(output,{recursive:true});
+const capability=await fetch(new URL('/api/travel-planner/weather',url),{signal:AbortSignal.timeout(10000)});if(!capability.ok||!(await capability.json()).enabled){console.log('Live validation unavailable: human terms acceptance and the local server flag are required. No MET data requests sent.');process.exit(2)}
+const towns=JSON.parse(fs.readFileSync('public/data/travel-planner/norway-places.json','utf8')).features,lofoten=JSON.parse(fs.readFileSync('public/data/travel-planner/lofoten-osm.json','utf8')).features;
+const places=[['Helgeland',towns.find(p=>p.id==='ssr:196102')],['Lofoten',lofoten.find(p=>p.id==='osm:node/886650679')],['Tromso',towns.find(p=>p.id==='ssr:503295')],['Bergen',towns.find(p=>p.id==='ssr:551660')],['Oslo',towns.find(p=>p.id==='ssr:307915')]];
+if(places.some(([,p])=>!p))throw Error('Expected public validation point missing.');
+const records=[],start=performance.now();let localRequests=0;
+async function call(name,place,product){localRequests++;const begun=performance.now();const r=await fetch(new URL('/api/travel-planner/weather',url),{method:'POST',headers:{'content-type':'application/json',origin:url.origin},body:JSON.stringify({coordinates:place.coordinates,product}),signal:AbortSignal.timeout(12000)}),data=await r.json();const row={name,product,status:r.status,milliseconds:performance.now()-begun,upstreamRequests:Number(r.headers.get('x-weather-upstream-requests')),cache:data.cache??null,retrievedAt:data.retrievedAt??null,points:data.forecast?.points.length??null,warnings:data.alerts?.length??null,stale:data.stale??null};records.push(row);fs.writeFileSync(output+'/summary.json',JSON.stringify({date:new Date().toISOString(),scope:'Real public reference points; forecasts are not observations or safety verification',localRequests,records},null,2));fs.writeFileSync(output+'/'+name+'-'+product+'.json',JSON.stringify(data,null,2));if(!r.ok){console.log(JSON.stringify(row));throw Error('Validation stopped on provider failure; no automatic retry.')}return data;}
+for(const [name,place]of places){await call(name,place,'forecast');await new Promise(r=>setTimeout(r,1100));}
+await call('Helgeland',places[0][1],'alerts');await new Promise(r=>setTimeout(r,1100));await call('Lofoten',places[1][1],'alerts');await call('Helgeland',places[0][1],'nowcast');await call('Helgeland-repeat',places[0][1],'forecast');
+console.log(JSON.stringify({localRequests,records,elapsedMs:performance.now()-start},null,2));

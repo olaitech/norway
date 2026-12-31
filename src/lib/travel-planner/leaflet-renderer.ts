@@ -109,6 +109,11 @@ export async function createLeafletMap(container: HTMLElement, basemap: RasterBa
         marker.on("click", () => callbacks.select(stop.place.id));
       });
     },
-    destroy() { destroyed = true; resize.disconnect(); map.off("moveend", reportViewport); map.off("zoomend", render); map.remove(); },
+    destroy() {
+      destroyed = true; resize.disconnect(); map.off("moveend", reportViewport); map.off("zoomend", render);
+      // Leaflet's zoom-completion timer still needs its panes after detachment.
+      if (map.getPane("mapPane")?.classList.contains("leaflet-zoom-anim")) map.once("zoomend", () => queueMicrotask(() => map.remove()));
+      else map.remove();
+    },
   };
 }

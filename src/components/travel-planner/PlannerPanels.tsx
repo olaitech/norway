@@ -7,6 +7,7 @@ import { placeStatus } from "@/src/lib/travel-planner/places";
 import type { PlannerFeature } from "@/src/lib/travel-planner/types";
 import { displayPlaceName, geographicFacts, placeTypeLabel } from "@/src/lib/travel-planner/presentation";
 import styles from "./TravelPlanner.module.css";
+import { PlannerWeather } from "./PlannerWeather";
 
 export function ItineraryPanel({ draft, dispatch, onSearch, onSelect, onLocate, selectedId, onMessage, corridor, onCorridor, radius, hasRoadRoute }: {
   draft: DraftState; dispatch: Dispatch<DraftAction>; onSearch: (target: string) => void;
@@ -87,6 +88,7 @@ export function PlaceDetails({ place, outside, repeated, allowRepeat, onRepeat, 
         {place.otherSources?.map((s) => <p key={`${s.provider}:${s.id}`}><a href={s.url} target="_blank" rel="noreferrer">Additional source: {s.provider} · {s.id}</a> · <a href={s.licenceUrl} target="_blank" rel="noreferrer">{s.licence}</a></p>)}
       </details>
     </> : null}
+    <PlannerWeather key={`${place.id}:${place.coordinates.join(",")}`} place={place} />
   </section>;
 }
 
@@ -101,5 +103,5 @@ export function ScenicPanel({ hasStops, onImport }: { hasStops: boolean; onImpor
 }
 
 export function AssistPanel() {
-  return <section className={styles.assist}><h3>A little help along the way</h3><p>Assistance, not turn-by-turn navigation. GPS is optional and does not recenter automatically.</p><dl><dt>Ferry departures</dt><dd>Unavailable in planner · <Link href="/guides/norway-ferry-guide-for-tourists#live-ferry-departures">use the existing ferry guide</Link></dd><dt>Traffic / road closures</dt><dd>Unavailable · <a href="https://www.vegvesen.no/trafikk" target="_blank" rel="noreferrer">official traffic service</a></dd><dt>Weather / hazards</dt><dd>Unavailable · no inference of safe or open roads.</dd></dl></section>;
+  return <section className={styles.assist}><h3>A little help along the way</h3><p>Assistance, not turn-by-turn navigation. GPS is optional and does not recenter automatically.</p><dl><dt>Ferry departures</dt><dd>Unavailable in planner · <Link href="/guides/norway-ferry-guide-for-tourists#live-ferry-departures">use the existing ferry guide</Link></dd><dt>Traffic / road closures</dt><dd>Unavailable · <a href="https://www.vegvesen.no/trafikk" target="_blank" rel="noreferrer">official traffic service</a></dd><dt>Weather / hazards</dt><dd>Optional MET forecast and warning panels are available on selected places and route stops. No inference of safe or open roads.</dd></dl></section>;
 }

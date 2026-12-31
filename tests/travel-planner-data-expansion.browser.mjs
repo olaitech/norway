@@ -11,7 +11,7 @@ export default async function checkDataExpansion(page) {
  await w.getByRole('button',{name:'Map options',exact:true}).click();await w.getByRole('button',{name:'Show Lofoten pilot',exact:true}).click();await w.getByRole('button',{name:'Close map options',exact:true}).click();
  await w.getByRole('complementary').getByRole('button',{name:'Explore',exact:true}).click();
  const search=w.locator('#planner-place-search');await search.fill('marked path');const paths=page.getByRole('list',{name:'Place search results'}).getByRole('button',{name:'Marked path Mapped in OpenStreetMap',exact:false});await paths.first().waitFor();await paths.first().click();
- const detail=panel.locator('section[aria-labelledby="selected-feature"]'),quality=detail.locator('details'),summary=quality.locator('summary');
+ const detail=panel.locator('section[aria-labelledby="selected-feature"]'),quality=detail.locator('details').filter({has:page.getByText('Source & data quality',{exact:true})}),summary=quality.locator('summary');
  check('generic title is capitalized',await panel.getByRole('heading',{name:'Marked path',exact:true}).count()===1);
  check('technical metadata starts collapsed',await quality.getAttribute('open')===null&&!(await detail.innerText()).includes('way/428303126'));
  check('hiking details omit unrelated facility messages',!(/opening hours|prices|live availability|Wheelchair source tag|Drinking water source tag/i.test(await detail.innerText())));

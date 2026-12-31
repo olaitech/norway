@@ -9,7 +9,7 @@ export const providerRegistry = [
   { id: "datex", name: "DATEX traffic", status: "Application submitted · access unverified" },
   { id: "nobil-realtime", name: "Enova NOBIL Real-time", status: "Pending · no availability feed" },
   { id: "entur", name: "Entur departures", status: "Existing ferry guide retained · planner connection pending" },
-  { id: "met", name: "MET Norway", status: "Candidate · human terms acceptance and cache validation needed" },
+  { id: "met", name: "MET Norway", status: "Weather panels use a separate gated adapter · not a POI layer" },
   { id: "nve", name: "NVE / Varsom", status: "Candidate · product terms and coverage unverified" },
   { id: "naturbase", name: "Naturbase", status: "Candidate · per-dataset rights and coverage needed" },
   { id: "kystinfo", name: "Kystinfo", status: "Candidate · per-layer rights and access needed" },

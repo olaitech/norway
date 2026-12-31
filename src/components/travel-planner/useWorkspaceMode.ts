@@ -56,15 +56,16 @@ export function useWorkspaceMode() {
   useEffect(() => {
     const element = workspaceRef.current;
     if (!element) return;
-    // Contain wheel gestures even at the sidebar's boundary. Outside this
-    // workspace the page keeps its normal scrolling and keyboard navigation.
+    // Contain map gestures/fullscreen boundaries, but let the normal page
+    // scroll over controls and past a panel boundary outside fullscreen.
     const wheel = (event: WheelEvent) => {
       if (event.ctrlKey || !(event.target instanceof Element)) return;
+      if (!fullscreen && !event.target.closest(".leaflet-container,.maplibregl-map")) return;
       const scroller = event.target.closest<HTMLElement>("[data-workspace-scroll]");
       if (!scroller || (event.deltaY < 0 && scroller.scrollTop <= 0) || (event.deltaY > 0 && scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 1)) event.preventDefault();
     };
     element.addEventListener("wheel", wheel, { passive: false });
     return () => element.removeEventListener("wheel", wheel);
-  }, []);
+  }, [fullscreen]);
   return { workspaceRef, fullscreen, enter, exit };
 }
