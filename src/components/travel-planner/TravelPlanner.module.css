@@ -1,4 +1,4 @@
-﻿.previewBar { width: calc(100% - 2rem); max-width: 100rem; margin: 0 auto 1rem; display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; padding: .6rem 1rem; background: #302d20; color: #f4efe2; border: 1px solid #b7a77866; border-radius: .7rem; font-size: .78rem; }
+.previewBar { width: calc(100% - 2rem); max-width: 100rem; margin: 0 auto 1rem; display: flex; flex-wrap: wrap; gap: .7rem; align-items: center; padding: .6rem 1rem; background: #302d20; color: #f4efe2; border: 1px solid #b7a77866; border-radius: .7rem; font-size: .78rem; }
 .previewBar a, .previewBar button { display: inline-flex; align-items: center; min-height: 44px; text-decoration: underline; cursor: pointer; }
 .previewBar a { margin-left: auto; }
 .workspace { --ink: #173337; --paper: #e8e3d7; width: calc(100% - 1rem); max-width: 110rem; height: calc(100dvh - 1rem); margin: 0 auto 1rem; padding: .7rem; display: flex; flex-direction: column; gap: .4rem; overflow: hidden; background: #101e20; color: #f4efe2; border: 1px solid #a5b7a359; border-radius: .8rem; scroll-margin-top: .5rem; isolation: isolate; }
@@ -26,6 +26,7 @@
 .modes button { border-radius: 1.5rem; padding: .3rem .85rem; }
 .modes button[aria-pressed=true], .panelTabs button[aria-pressed=true] { background: #dfd8c6; color: #173337; }
 .searchBar { display: grid; grid-template-columns: minmax(0,1fr) 12rem; gap: .8rem; flex: 0 0 auto; align-items: start; }
+.workspace[data-mode=assist] .searchBar, .workspace[data-mode=assist] > .actionStatus { display: none; }
 .workspace label { display: grid; gap: .2rem; font-size: .72rem; }
 .workspace input:not([type=checkbox]), .workspace select { width: 100%; min-width: 0; min-height: 44px; padding: .4rem .6rem; background: #173034; color: #f4efe2; border: 1px solid #81978c; border-radius: .35rem; font-size: .8rem; }
 .workspace input[type=checkbox] { accent-color: #365b53; width: 18px; height: 18px; margin-right: .45rem; }
@@ -38,6 +39,20 @@
 .search > p { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip-path: inset(50%); }
 .discovery { flex-wrap: wrap; }
 .discovery button { padding: .3rem .6rem; }
+.locationControls { flex: 0 0 auto; padding: .35rem .5rem; border: 1px solid #81978c; border-radius: .4rem; font-size: .72rem; line-height: 1.5; }
+.locationControls p { margin: .15rem 0; }
+.locationActions { display: flex; flex-wrap: wrap; gap: .3rem; align-items: end; }
+.locationActions label { min-width: 6rem; }
+@media (max-width: 767px) { .locationActions label { display: flex; align-items: center; gap: .4rem; } .locationActions select { width: 5rem; } }
+.locationControls summary { min-height: 28px; text-decoration: underline; }
+.locationControls details[open] { max-width: 65rem; }
+.locationActions button > svg { display: none; }
+.locationInformation { padding: .6rem; border-bottom: 1px solid #83938166; font-size: .8rem; }
+.locationInformation:empty { display: none; }
+.locationInformation p { font-size: .8rem; line-height: 1.5; }
+.locationInformation summary { min-height: 44px; padding: .6rem 0; font-size: .8rem; }
+.locationInformation button { min-width: 44px; min-height: 44px; }
+.locationInformation .locationActions { flex-wrap: wrap; }
 .actionStatus { font-size: .7rem; color: #dbcba8; line-height: 1.45; margin: 0; min-height: 1rem; max-height: 2.1rem; overflow: hidden; flex: 0 0 auto; }
 .mainGrid { display: grid; grid-template-columns: minmax(0,1fr) 23rem; gap: .6rem; flex: 1; min-height: 0; }
 .mainGrid[data-expanded=false] { grid-template-columns: minmax(0,1fr) 3.2rem; }
@@ -127,6 +142,9 @@
 .corridorBox > summary { min-height: 44px; display: flex; align-items: center; font-size: .75rem; }
 .corridorBox > label { min-height: 44px; display: flex; align-items: center; }
 .assist dt { font-weight: 600; font-size: .78rem; margin-top: .5rem; }
+.assist > details > summary, .nearbyCoverage > summary { min-height: 32px; font-size: .72rem; }
+.nearbyCoverage { font-size: .72rem; margin-bottom: .4rem; }
+.sidebar > .nearbyCoverage, .panelScroll > .nearbyCoverage { padding: .4rem .6rem; }
 .notes { display: grid; gap: .5rem; padding: .65rem; }
 .notes details { border: 1px solid #87967e80; padding: .45rem; border-radius: .35rem; font-size: .73rem; line-height: 1.65; }
 .notes summary { display: flex; align-items: center; min-height: 44px; font-size: .73rem; }
@@ -196,3 +214,54 @@
 }
 .search > label { display: block; }
 @media (max-width: 767px) { .discovery .settingsButton { min-width: 44px; } .settingsButton span { display: none; } }
+/* Secondary GPS content uses the existing panel scroll surface on small screens. */
+@media (max-width: 767px), (max-height: 600px) {
+  .locationControls { padding: .2rem .15rem; font-size: .75rem; }
+  .locationActions { flex-wrap: nowrap; gap: .125rem; align-items: center; }
+  .locationControls .locationActions button { flex: 0 0 44px; width: 44px; padding: .2rem; flex-direction: column; gap: 0; font-size: .75rem; line-height: 1.1; }
+  .locationControls .locationActions button::after { content: attr(data-short-label); }
+  .locationControls .locationActions button > svg { display: block; width: 17px; height: 17px; }
+  .locationControls .locationActions button > span, .locationControls .locationActions label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .locationControls .locationActions label { display: block; min-width: 56px; width: 56px; }
+  .locationControls .locationActions select { width: 56px; padding: .2rem; font-size: .75rem; }
+  .locationControls > p { margin: .1rem .2rem; line-height: 1.4; }
+  .modes button, .discovery button { font-size: .75rem; }
+  .search > label, .searchBar > label { font-size: .75rem; }
+  .mapStatus, .mapCaption { white-space: nowrap; text-overflow: ellipsis; overflow: hidden; font-size: .6875rem; line-height: 1.4; }
+  .mainGrid { grid-template-rows: minmax(0, .48fr) minmax(0, .52fr); }
+  .mainGrid[data-expanded=false] { grid-template-rows: minmax(0, 1fr) 3.2rem; }
+  .results { padding: .4rem .6rem; }
+  .resultStatus { margin: .15rem 0 !important; font-size: .75rem !important; }
+  .resultList { margin-top: .15rem; }
+  .resultList small { font-size: .75rem; line-height: 1.4; }
+  .resultList strong { font-size: .875rem; }
+  .resultList button { padding: .35rem 0; }
+  .assist > details > summary, .nearbyCoverage > summary, .locationControls summary { min-height: 44px; padding: .6rem 0; font-size: .8rem; }
+  .stopBody .stopLabel { min-height: 44px; }
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  .locationControls { display: flex; gap: .4rem; align-items: center; }
+  .locationControls > p { flex: 1; }
+  .search > label, .searchBar > label { display: block; }
+  .search > label, .searchBar > label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .searchBar > label { gap: 0; }
+  .mainGrid, .mainGrid[data-expanded=false] { grid-template-rows: minmax(0, 1fr); }
+}
+@media (min-width: 768px) and (max-height: 600px) {
+  .mainGrid, .mainGrid[data-expanded=false] { grid-template-rows: minmax(0, 1fr); }
+}
+@media (max-width: 767px) and (max-height: 640px) {
+  .search > label, .searchBar > label > span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .searchBar > label { gap: 0; }
+  .workspace > .actionStatus { display: none; }
+}
+/* Share the utility row when a very short landscape viewport cannot spare it. */
+@media (max-height: 360px) and (orientation: landscape) {
+  .workspace { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto auto auto minmax(0, 1fr); }
+  .workspaceHeader { grid-area: 1 / 1; }
+  .workspaceHeader .intro, .previewBadge { display: none; }
+  .discovery { grid-area: 1 / 2; }
+  .searchBar { grid-area: 2 / 1 / 3 / -1; }
+  .locationControls { grid-area: 3 / 1 / 4 / -1; }
+  .mainGrid { grid-area: 4 / 1 / 5 / -1; }
+}

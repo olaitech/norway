@@ -5,6 +5,7 @@ import { categories, type DraftStop, type MapCallbacks, type MapHandle, type Pla
 import { categoryImage } from "./category-icons";
 import { markerSize, markerTargetSize, pathAppearance } from "./presentation";
 import type { RoadRoute } from "./road-route";
+import { accuracyRing } from "./location";
 
 // Original palette applied to the provider's Liberty style. Preserve source credits.
 function fjordStyle(style: StyleSpecification): StyleSpecification {
@@ -78,6 +79,9 @@ export async function createVectorMap(container: HTMLElement, callbacks: MapCall
   }
   function renderPosition() {
     if (!loaded || destroyed) return;
+    void map.getSource<GeoJSONSource>("planner-accuracy")?.setData({
+      type: "FeatureCollection", features: position ? [{ type: "Feature", properties: {}, geometry: { type: "Polygon", coordinates: [accuracyRing(position)] } }] : [],
+    }).catch(() => { if (!destroyed) callbacks.error(); });
     void map.getSource<GeoJSONSource>("planner-position")?.setData({
       type: "FeatureCollection", features: position ? [{
         type: "Feature", properties: {}, geometry: { type: "Point", coordinates: position.coordinates },
@@ -96,6 +100,7 @@ export async function createVectorMap(container: HTMLElement, callbacks: MapCall
   map.on("error", callbacks.error);
   map.on("webglcontextlost", callbacks.error);
   map.on("moveend", reportViewport);
+  map.on("movestart", (event) => { if (event.originalEvent) callbacks.interact?.(); });
   map.on("load", () => {
     if (destroyed) return;
     for (const category of categories) map.addImage(`category-${category}`, categoryImage(category), { pixelRatio: 2 });
@@ -120,6 +125,9 @@ export async function createVectorMap(container: HTMLElement, callbacks: MapCall
     map.addSource("planner-itinerary", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({ id: "planner-stop-circles", type: "circle", source: "planner-itinerary", paint: { "circle-color": ["case", ["get", "selected"], "#946c30", "#1e3f43"], "circle-radius": 17, "circle-stroke-color": "#fffaf0", "circle-stroke-width": 3 } });
     map.addLayer({ id: "planner-stop-numbers", type: "symbol", source: "planner-itinerary", layout: { "text-field": ["get", "number"], "text-font": ["Noto Sans Regular"], "text-size": 14, "text-allow-overlap": true }, paint: { "text-color": "#ffffff" } });
+    map.addSource("planner-accuracy", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
+    map.addLayer({ id: "planner-accuracy-area", type: "fill", source: "planner-accuracy", paint: { "fill-color": "#255c6c", "fill-opacity": .1 } });
+    map.addLayer({ id: "planner-accuracy-edge", type: "line", source: "planner-accuracy", paint: { "line-color": "#255c6c", "line-width": 1 } });
     map.addSource("planner-position", { type: "geojson", data: { type: "FeatureCollection", features: [] } });
     map.addLayer({ id: "planner-position-dot", type: "circle", source: "planner-position", paint: { "circle-radius": 8, "circle-color": "#255c6c", "circle-stroke-color": "#ffffff", "circle-stroke-width": 3 } });
     loaded = true;
@@ -161,6 +169,7 @@ export async function createVectorMap(container: HTMLElement, callbacks: MapCall
     features(next, selected) { features = next; selectedId = selected; render(); renderItinerary(); },
     position(fix) { position = fix; renderPosition(); },
     focus(coordinates) { if (!destroyed) map.jumpTo({ center: coordinates, zoom: vectorZoom(12) }); },
+    center(coordinates) { if (!destroyed) map.jumpTo({ center: coordinates }); },
     fit(points) { if (destroyed || !points.length) return; if (points.length === 1) map.jumpTo({ center: points[0], zoom: vectorZoom(12) }); else { const bounds = new M.LngLatBounds(points[0], points[0]); points.forEach((point) => bounds.extend(point)); map.fitBounds(bounds, { padding: 40, maxZoom: vectorZoom(12), duration: 0 }); } },
     itinerary(next, line) { stops = next; sketch = line; renderItinerary(); },
     destroy() { destroyed = true; resize.disconnect(); map.remove(); },

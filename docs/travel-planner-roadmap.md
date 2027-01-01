@@ -1,5 +1,21 @@
 # Trips Norway Travel Planner 2.0: discovery and master roadmap
 
+## Phase 4D.1.1 — mobile UX refinement, local implementation
+
+The [Phase 4D.1 report and refinement section](travel-planner-phase4d1.md#phase-4d11--mobile-ux-refinement) records the four responsive QA corrections: compact GPS actions; permission/accuracy/privacy information within the existing single-scroll panel; usable map/results space during search and disclosure expansion; persistent cross-mode GPS failure feedback; earlier nearby distances and larger mobile text/touch targets. Both renderers, default Kartverket/Leaflet, desktop workspace proportions, Nordic design, route editing, weather, existing datasets and privacy/provider safeguards are retained.
+
+The original seven-viewport/two-engine review passes 126 targeted checks (the existing 120 plus two newly usable landscape pan checks and four Info keyboard-focus checks); six extra short-landscape/tablet cases pass 54 checks. Comparable before/after screenshots and final regression evidence live in [the local report](../output/playwright/travel-planner-phase4d11/REPORT.md). Fresh authorized npm audits report the same two moderate development-only findings and zero production findings; no dependency update is included. Physical-device, native keyboard, assistive-technology/cross-browser and owner review remain necessary.
+
+This is a focused local refinement, not completion of Phase 4D or the TRIPS-S1 pre-release security gate. Route progress, distributed provider controls and automatic GPS weather remain separate future work. No new dependency/service, provider activation, infrastructure change, commit, push or deployment is authorized by this milestone.
+
+## Phase 4D.1 — foreground GPS and nearby discovery, local implementation
+
+Advanced ahead of credential-dependent integrations by owner approval. [Phase 4D.1 report](travel-planner-phase4d1.md) records the reused permission/watch lifecycle, explicit follow/pause controls in both engines, GPS-centred discovery over the existing licensed snapshots, mobile workspace, privacy boundaries and validation. Kartverket/Leaflet remains the default; MapLibre and the original production `/map` are preserved. No new provider, dataset, dependency, location history, automatic GPS weather or background tracking is introduced.
+
+Nearby radii are 1/5/15/25 km, default 5 km, with category/access/radius filtering and distance ranking before the existing cap. Coverage remains partial Helgeland and western Lofoten; unavailable data and missing records are not evidence of absent facilities. GPS itself never triggers external search, routing, weather or Entur calls. Intentional map centring/following may request tiles for the viewed area.
+
+**This does not complete all of Phase 4D.** Route-progress calculation, distributed provider controls and separately approved automatic GPS weather remain future work. Existing 5 km movement/expired-cache/visibility weather prerequisites remain unchanged and disconnected from GPS. SEO-STANDARD.md, SECURITY-STANDARD.md, owner acceptance, physical-device/accessibility checks and the full TRIPS-S1 pre-release audit remain release gates. Local implementation does not authorize staging, commit, push, merge, deployment or provider activation.
+
 ## Phase 3C.1 — local MET weather and traffic controls, 31 December 2026
 
 [Phase report](travel-planner-phase3c1.md) records owner terms acceptance, five real Norwegian forecast samples, shared warnings, optional radar-dependent Nowcast and explicit destination/route-stop requests. Both engines and production `/map` preserved. [Permanent provider guardrails](travel-planner-data-sources.md#permanent-met-norway-traffic-and-cost-guardrails) require **5 upstream HTTP requests/sec application-wide**, stricter provider intervals, shared warnings ten minutes apart or longer, bounded cache/admission, conditionals, backoff and non-location metrics. Local memory is only process-local; **distributed enforcement is a production release blocker** and both weather production entry points deny use. SEO-STANDARD.md and SECURITY-STANDARD.md apply. No infrastructure/dependency/payment/public weather page changes.

@@ -76,6 +76,7 @@ export async function createLeafletMap(container: HTMLElement, basemap: RasterBa
     }
   }
   map.on("moveend", reportViewport);
+  map.on("dragstart zoomstart", () => callbacks.interact?.());
   map.on("zoomend", render);
   const resize = new ResizeObserver(() => { if (!destroyed) { map.invalidateSize(); render(); } });
   resize.observe(container);
@@ -98,6 +99,7 @@ export async function createLeafletMap(container: HTMLElement, basemap: RasterBa
       L.circleMarker(latLng, { radius: 7, color: "#ffffff", weight: 3, fillColor: "#255c6c", fillOpacity: 1, interactive: false }).addTo(location);
     },
     focus(coordinates) { map.setView([coordinates[1], coordinates[0]], 12, { animate: false }); },
+    center(coordinates) { map.panTo([coordinates[1], coordinates[0]], { animate: false }); },
     fit(points) { if (points.length === 1) map.setView([points[0][1], points[0][0]], 12, { animate: false }); else if (points.length) map.fitBounds(points.map((point) => [point[1], point[0]] as [number, number]), { padding: [40, 40], maxZoom: 12, animate: false }); },
     itinerary(stops, sketch) {
       itinerary.clearLayers();

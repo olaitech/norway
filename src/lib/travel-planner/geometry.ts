@@ -34,3 +34,11 @@ export function distanceToPathKm(point: Coordinates, path: Coordinates[]) {
     return along < 0 || along > length ? Math.min(distanceKm(a, point), distanceKm(b, point)) : Math.abs(Math.asin(Math.max(-1, Math.min(1, Math.sin(fromStart) * Math.sin(angle))))) * earthKm;
   }));
 }
+
+/** Nearest point on a supplied mapped segment, never an entrance or driving distance. */
+export function distanceToGeometryKm(point: Coordinates, line: Coordinates[]) {
+  if (line.length < 2 || line.length > 1000) throw new Error("Unsupported mapped geometry.");
+  let nearest = Infinity;
+  for (let i = 1; i < line.length; i++) nearest = Math.min(nearest, distanceToPathKm(point, [line[i - 1], line[i]]));
+  return nearest;
+}

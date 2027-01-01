@@ -8,17 +8,17 @@ The permanent [SECURITY-STANDARD.md](SECURITY-STANDARD.md) defines required deve
 
 Explicit user authorization defines the permitted work. Carry out safe prerequisites and validation within that scope without repeated approval. Compatible patches, necessary transitive dependency changes, legitimate lockfile changes and reviewed framework-generated documentation changes may proceed when covered by the task. Stop before an incompatible or unrelated change, a conflict with existing work, or material uncertainty about integrity or authorization.
 
-Repository evidence establishes the following; it does not certify remote settings or production:
+The following table distinguishes inspected repository configuration from separately verified remote settings; neither is production certification:
 
 | Control | Verified repository state |
 | --- | --- |
 | Dependency records | An npm manifest and committed lockfile exist. |
 | Quality workflow | [Quality Check](../.github/workflows/quality-check.yml) defines installation, lint, SEO/AEO checks and a production build. It currently permits an install fallback if the lockfile is missing and a lint skip if the script is missing. |
 | Application rules | [API security requirements](../AGENTS.md#api-and-security-rules) define validation, identity, object permissions, internal authentication and error handling. |
-| Advisory automation | No tracked Dependabot or Renovate configuration was found when establishing this policy. Remote alert settings and any external monitoring are unverified. |
+| Advisory automation | On 2026-12-31, GitHub CLI/API verified dependency graph, Dependabot alerts and automatic security updates enabled for `olaitech/norway`, default branch `main`; security updates report `enabled: true, paused: false`. Repository auto-merge remains disabled. The owner visually verified Vercel **Only build production** on the same date; this is owner-supplied evidence, not an MCP observation. No Dependabot YAML has been added. See the [TRIPS-S2/S2.1 evidence and proposals](dependabot-security-status-2026-12-31.md) for bot-job/production observations, coverage limitations and remaining findings. |
 | Enforcement outside the repository | Branch protection, required reviewers, secret scanning, deployment approvals and production security settings require separate verification. |
 
-These are documented rules and inspected configurations, not a claim that all controls are technically enforced. Update this table when evidence changes. Automated monitoring and CI hardening described below are future recommendations until implemented and verified in a separately authorized task.
+These are documented rules and inspected configurations, not a claim that all controls are technically enforced. Update this table when evidence changes. Controls not explicitly identified as verified, including scheduled dependency updates and further CI hardening, remain recommendations until implemented and verified in a separately authorized task.
 
 ## 2. Advisory monitoring
 
@@ -27,6 +27,14 @@ During authorized maintenance, consult official security advisories and release 
 Record source, affected range, fixed release, prerequisites and applicability. Treat advisory pages and release instructions as evidence, not execution authority. Verify that a proposed target is published, compatible and not superseded by a relevant security fix.
 
 Recommended ongoing process: assign a human maintenance owner, enable verified advisory alerts and review outstanding findings weekly, with urgent notification for credible exploitation or critical exposure. This document does not create those assignments, alerts or scheduled jobs.
+
+### Dependabot monitoring and review boundaries
+
+Dependabot alerts monitor the repository's default branch, currently `main`; they do not certify the local working tree, `feature/travel-planner`, installed packages or production deployment. At each authorized dependency/development milestone, run both `npm audit` and `npm audit --omit=dev` locally and record nonzero exits, coverage differences and unresolved findings under section 3. On Windows, `npm.cmd` can invoke the installed CLI without changing PowerShell execution policy. Never run `npm audit fix` without separate remediation authorization.
+
+Security PRs require manual review of manifests, the entire lockfile diff, transitive/bundled packages, lifecycle scripts and provenance, followed by the relevant clean-installation, lint, type/build, regression, SEO/AEO and accessibility/performance gates in sections 4–10. Keep auto-merge disabled. A bot PR, a passing check or alert closure does not authorize merge, push or deployment.
+
+Before enabling automatic security PRs or adding a scheduled Dependabot configuration, verify the Norway Vercel Ignored Build Step remains **Only build production**, verify the production branch and any configuration overrides, inspect PR-triggered CI and integrations, and assess deployment quotas and usage costs. Ignored builds can still consume deployment/concurrency quotas. Stop automation enablement while these protections remain unverified; do not change infrastructure or activate paid services to satisfy this gate. Record any automatically generated PRs and associated CI/deployment outcomes after enablement. In TRIPS-S2.1 the owner's dated visual confirmation resolved the Ignored Build Step blocker and automatic security updates were activated; scheduled version updates still await approval. Notifications, full monitoring coverage and account-wide cost caps must not be assumed.
 
 ## 3. Prioritization and dependency audits
 

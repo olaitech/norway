@@ -47,7 +47,7 @@ export type PlaceSource = {
   retrievedAt: string;
   datasetVersion: string;
 };
-export type PositionFix = { coordinates: Coordinates; accuracy: number };
+export type PositionFix = { coordinates: Coordinates; accuracy: number; updatedAt?: number; heading?: number };
 export type DiscoveryArea = { center: Coordinates; radiusKm: number };
 export type DiscoveryCorridor = { coordinates: Coordinates[]; radiusKm: number; status: "schematic" };
 export type ProviderQuery = { bounds: Bounds; zoom: number; categories: Category[]; area?: DiscoveryArea; corridor?: DiscoveryCorridor };
@@ -70,12 +70,14 @@ export type MapHandle = {
   features: (features: PlannerFeature[], selectedId: string | null) => void;
   position: (position: PositionFix | null) => void;
   focus: (coordinates: Coordinates) => void;
+  center: (coordinates: Coordinates) => void;
   itinerary: (stops: DraftStop[], sketch: PlannerSketch | null) => void;
   fit: (coordinates: Coordinates[]) => void;
   view: (viewport: Viewport) => void;
   destroy: () => void;
 };
 export type MapCallbacks = {
+  interact?: () => void;
   viewport: (viewport: Viewport) => void;
   select: (id: string) => void;
   ready: () => void;

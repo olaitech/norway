@@ -7,7 +7,7 @@ import { categoryColors, categoryLabels, categoryPaths } from "@/src/lib/travel-
 import { draftReducer, emptyDraft } from "@/src/lib/travel-planner/draft";
 import { distanceKm, distanceToPathKm } from "@/src/lib/travel-planner/geometry";
 import { pilotPlaces, placeStatus, searchablePlaces } from "@/src/lib/travel-planner/places";
-import { discoverPlaces, loadDiscoveryData, needsLofoten } from "@/src/lib/travel-planner/discovery";
+import { discoverNearby, discoverPlaces, loadDiscoveryData, nearbyNeedsLofoten, needsLofoten } from "@/src/lib/travel-planner/discovery";
 import { deduplicatePlaces } from "@/src/lib/travel-planner/geographic";
 import { fixtureProvider, pendingProviders, PreviewProviderClient, type Scenario } from "@/src/lib/travel-planner/providers";
 import { intersectPilot, pilotBounds } from "@/src/lib/travel-planner/policy";
@@ -21,6 +21,8 @@ import { PlannerNotes } from "./PlannerNotes";
 import { TripWeather } from "./PlannerWeather";
 import { AssistPanel, ItineraryPanel, PlaceDetails, ScenicPanel } from "./PlannerPanels";
 import { usePlannerLocation } from "./usePlannerLocation";
+import { PlannerLocationControls } from "./PlannerLocationControls";
+import { lowAccuracyMeters } from "@/src/lib/travel-planner/location";
 import { useWorkspaceMode } from "./useWorkspaceMode";
 import { displayPlaceName } from "@/src/lib/travel-planner/presentation";
 import styles from "./TravelPlanner.module.css";
@@ -28,12 +30,20 @@ import styles from "./TravelPlanner.module.css";
 type Mode = "plan" | "explore" | "scenic" | "assist";
 const modes: [Mode, string][] = [["plan", "Plan a trip"], ["explore", "Explore"], ["scenic", "Scenic journeys"], ["assist", "On the road"]];
 function CategoryIcon({ category }: { category: Category }) { return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={categoryPaths[category]} /></svg>; }
+function revealNearbyResults() {
+  requestAnimationFrame(() => {
+    const panel = document.getElementById("planner-panel-content"), results = document.getElementById("planner-results");
+    if (panel && results) panel.scrollTop += results.getBoundingClientRect().top - panel.getBoundingClientRect().top;
+  });
+}
 
 export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine; onEngineChange: (engine: MapEngine) => void }) {
   const { workspaceRef, fullscreen, enter, exit } = useWorkspaceMode();
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [categoriesOpen, setCategoriesOpen] = useState(false);
   const [searchContainer, setSearchContainer] = useState<HTMLDivElement | null>(null);
+  const [locationFront, setLocationFront] = useState<HTMLDivElement | null>(null);
+  const [locationBack, setLocationBack] = useState<HTMLDivElement | null>(null);
   const [hasViewport, setHasViewport] = useState(false);
   const [mode, setMode] = useState<Mode>("explore");
   const [basemap, setBasemap] = useState<RasterBasemap>("kartverket");
@@ -48,6 +58,14 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
   const [realData, setRealData] = useState<PlannerFeature[]>([]);
   const [dataError, setDataError] = useState(false);
   const [dataPartial, setDataPartial] = useState(false);
+  const [dataHasLofoten, setDataHasLofoten] = useState(false);
+  const [failedData, setFailedData] = useState<string[]>([]);
+  const [nearbyRadius, setNearbyRadius] = useState(5);
+  const [nearbySession, setNearbySession] = useState<number | null>(null);
+  const [followingSession, setFollowingSession] = useState<number | null>(null);
+  const [locationIntent, setLocationIntent] = useState<"show" | "follow" | "nearby" | null>(null);
+  const [locationUsed, setLocationUsed] = useState(false);
+  const [locate, setLocate] = useState({ session: -1, revision: 0 });
   const [focus, setFocus] = useState<Coordinates | null>(null);
   const [fitPoints, setFitPoints] = useState<Coordinates[] | null>(null);
   const [draft, dispatch] = useReducer(draftReducer, emptyDraft);
@@ -62,13 +80,19 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
   const [client] = useState(() => new PreviewProviderClient());
   const [response, setResponse] = useState<{ key: string; result: ProviderResult } | null>(null);
   const location = usePlannerLocation();
+  const currentPosition = location.active && location.fresh ? location.position : null;
+  const following = followingSession === location.session && !!currentPosition && currentPosition.accuracy <= lowAccuracyMeters;
+  const nearbyMode = mode === "assist";
+  const nearbyEnabled = nearbySession === location.session && location.active;
+  const locationAttention = !!locationIntent || !location.active && location.permission === "denied";
+  const pauseFollowing = useCallback(() => setFollowingSession(null), []);
   const roadRouting = useRoadRouting(draft.stops, dataset === "real");
   const roadRoute = roadRouting.selected;
   const proximity = useMemo(() => roadRoute ? routeIndex(roadRoute) : null, [roadRoute]);
-  const includeLofoten = needsLofoten(viewport) || draft.stops.some((s) => s.place.region === "lofoten");
+  const includeLofoten = needsLofoten(viewport) || draft.stops.some((s) => s.place.region === "lofoten") || !!(nearbyMode && nearbyEnabled && currentPosition && nearbyNeedsLofoten(currentPosition.coordinates, nearbyRadius));
   useEffect(() => {
     let cancelled = false;
-    void loadDiscoveryData(includeLofoten).then((data) => { if (!cancelled) { setRealData(data.features); setDataError(!data.features.length); setDataPartial(!!data.failed.length); } }).catch(() => { if (!cancelled) setDataError(true); });
+    void loadDiscoveryData(includeLofoten).then((data) => { if (!cancelled) { setRealData(data.features); setDataError(!data.features.length); setDataPartial(!!data.failed.length); setFailedData(data.failed); setDataHasLofoten(includeLofoten); } }).catch(() => { if (!cancelled) { setDataError(true); setFailedData(["helgeland-osm", "helgeland-expansion", "lofoten-osm"]); } });
     return () => { cancelled = true; };
   }, [refresh, includeLofoten]);
   const realPool = useMemo(() => deduplicatePlaces([...realData, ...draft.stops.filter((stop) => stop.place.provenance === "kartverket-ssr").map((stop) => stop.place), ...(selectedRecord?.provenance === "kartverket-ssr" ? [selectedRecord] : [])]), [realData, draft.stops, selectedRecord]);
@@ -105,12 +129,14 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
     }
     return discoverPlaces(realPool, query);
   }, [dataset, query, realData.length, realPool, dataError, roadCorridor, proximity, radius]);
-  const result = dataset === "real" ? offlineResult : response?.key === key ? response.result : null;
+  const nearbyResult = useMemo(() => nearbyMode && nearbyEnabled && currentPosition && (realData.length || dataError) && (!includeLofoten || dataHasLofoten || dataError) ? discoverNearby(realData, currentPosition.coordinates, nearbyRadius, selectedCategories, failedData) : null, [nearbyMode, nearbyEnabled, currentPosition, realData, nearbyRadius, selectedCategories, failedData, dataError, includeLofoten, dataHasLofoten]);
+  const result = nearbyMode ? nearbyResult : dataset === "real" ? offlineResult : response?.key === key ? response.result : null;
   const features = useMemo(() => result?.status === "ready" ? result.features : [], [result]);
   const selected = selectedId ? placeRegistry.get(selectedId) : undefined;
   const outside = !!selected && !features.some((place) => place.id === selected.id);
   const mapMoved = searchedView && JSON.stringify(viewport) !== JSON.stringify(searchedView);
   const selectPlace = useCallback((place: PlannerFeature, moveMap: boolean, nextPanel: "places" | "itinerary" = "places") => {
+    setFollowingSession(null);
     setSelectedId(place.id); setSelectedRecord(place); setAllowRepeat(false); setExpanded(true); setPanel(nextPanel); setSettingsOpen(false); setCategoriesOpen(false);
     if (nextPanel === "places") requestAnimationFrame(() => document.getElementById("planner-panel-content")?.scrollTo({ top: 0 }));
     if (moveMap) { setFitPoints(null); setFocus([...place.coordinates]); }
@@ -131,9 +157,34 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
     setSelectedId(place.id); setSelectedRecord(place); setTarget("explore"); setPanel("itinerary"); setExpanded(true); setAllowRepeat(false); setMessage("Stops updated. Use the driving route panel for estimates. Extra driving distances are not available.");
   }
   function chooseSearch(place: PlannerFeature) { if (target === "explore") { selectPlace(place, false); setMessage(`${place.name}: ${placeStatus(place).toLowerCase()}. Use Show on map to recenter.`); } else addPlace(place, target); }
-  function searchFor(action: string) { setTarget(action); document.getElementById("planner-place-search")?.focus(); }
-  function changeMode(next: Mode) { setMode(next); setPanel(next === "plan" ? "itinerary" : "places"); setExpanded(true); setTarget(next === "plan" ? !draft.stops.length ? "origin" : draft.stops.length === 1 ? "destination" : "via" : "explore"); }
+  function searchFor(action: string) { if (nearbyMode) { setMode("plan"); pauseFollowing(); } setTarget(action); requestAnimationFrame(() => document.getElementById("planner-place-search")?.focus()); }
+  function requestLocation(intent: "show" | "follow" | "nearby") {
+    if (!location.active || !location.fresh) { setLocationIntent(intent); setExpanded(true); return; }
+    if (intent === "nearby") { setDataset("real"); setNearbySession(location.session); setMode("assist"); setPanel("places"); setExpanded(true); revealNearbyResults(); }
+    else {
+      setFollowingSession(intent === "follow" ? location.session : null);
+      setFocus(null); setFitPoints(null); setLocate((value) => ({ session: location.session, revision: value.revision + 1 }));
+    }
+  }
+  function enableLocation() {
+    setLocationUsed(true);
+    const token = location.start();
+    if (token !== null) {
+      setNearbySession(locationIntent === "nearby" ? token : null);
+      if (locationIntent === "nearby") { setDataset("real"); setMode("assist"); setPanel("places"); setExpanded(true); revealNearbyResults(); }
+      setFollowingSession(locationIntent === "follow" ? token : null);
+      if (locationIntent === "show" || locationIntent === "follow") { setFocus(null); setFitPoints(null); setLocate((value) => ({ session: token, revision: value.revision + 1 })); }
+    }
+    setLocationIntent(null);
+  }
+  function stopLocation() { location.stop(); setNearbySession(null); setFollowingSession(null); setLocationIntent(null); }
+  function fitMap(points: Coordinates[]) { pauseFollowing(); setFocus(null); setFitPoints(points); }
+  function changeMode(next: Mode) {
+    setMode(next); setPanel(next === "plan" ? "itinerary" : "places"); setExpanded(true); setTarget(next === "plan" ? !draft.stops.length ? "origin" : draft.stops.length === 1 ? "destination" : "via" : "explore");
+    if (next === "assist") { setDataset("real"); requestLocation("nearby"); } else { setLocationIntent(null); pauseFollowing(); }
+  }
   function loadJourney(append: boolean) {
+    pauseFollowing();
     const references = pilotPlaces.map((place) => dataset === "real" ? realData.find((candidate) => candidate.provenance === "kartverket-ssr" && candidate.name === place.name) ?? place : place);
     const stops = references.map((place) => ({ id: crypto.randomUUID(), place, label: place.name }));
     const existing = new Set(append ? draft.stops.map((stop) => stop.place.id) : []);
@@ -141,7 +192,7 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
     if (count > 8) { setMessage("Adding this journey would exceed eight stops. Replace the draft or remove stops first."); return; }
     dispatch({ type: "import", stops, append }); setMode("plan"); setPanel("itinerary"); setExpanded(true); setFitPoints(references.map((place) => place.coordinates)); setFocus(null); setMessage("Suggested stops added to your draft. Locations are reference points; check the driving route panel for estimates.");
   }
-  return <section ref={workspaceRef} id="planner-workspace" tabIndex={-1}
+  return <section ref={workspaceRef} id="planner-workspace" tabIndex={-1} data-mode={mode}
     className={`${styles.workspace} ${fullscreen ? styles.fullscreen : ""}`}
     role={fullscreen ? "dialog" : "region"} aria-modal={fullscreen || undefined}
     aria-labelledby="planner-heading" data-lenis-prevent data-comparison-view={JSON.stringify(viewport)}>
@@ -150,24 +201,25 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
       <span className={styles.previewBadge}>Local preview · {dataset === "real" ? "real geography" : dataset === "fixtures" ? "TEST DATA" : "provider disabled"}</span>
       <div className={styles.workspaceActions}>
         <button type="button" title={fullscreen ? "Exit fullscreen (Escape)" : "Enter fullscreen workspace"} aria-label={fullscreen ? "Exit fullscreen" : "Enter fullscreen"} onClick={() => void (fullscreen ? exit() : enter())}>{fullscreen ? <Minimize size={18} aria-hidden="true" /> : <Maximize size={18} aria-hidden="true" />}</button>
-        <button type="button" title="Back to page" aria-label="Back to page" onClick={() => { location.stop(); const target = document.getElementById("planner-page-return"); if (fullscreen) void exit(target ?? undefined); else target?.focus(); }}><ArrowLeft size={18} aria-hidden="true" /><span>Page</span></button>
+        <button type="button" title="Back to page" aria-label="Back to page" onClick={() => { stopLocation(); const target = document.getElementById("planner-page-return"); if (fullscreen) void exit(target ?? undefined); else target?.focus(); }}><ArrowLeft size={18} aria-hidden="true" /><span>Page</span></button>
       </div>
     </header>
     <nav className={styles.modes} aria-label="Planner journeys">{modes.map(([id, name]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => changeMode(id)}>{name}</button>)}</nav>
     <div className={styles.searchBar}>
       <PlaceSearch fixtures={dataset === "fixtures"} places={realData} target={target.startsWith("replace:") ? "replace selected stop" : target === "via" ? "add stop" : target === "origin" ? "start" : target} onChoose={chooseSearch} resultContainer={searchContainer} onSearchStart={() => { setExpanded(true); requestAnimationFrame(() => document.getElementById("planner-panel-content")?.scrollTo({ top: 0 })); }} />
-      <label>Use result to<select value={target} onChange={(event) => setTarget(event.target.value)}>{target.startsWith("replace:") ? <option value={target}>Replace selected stop</option> : null}<option value="explore">Explore place</option><option value="origin">Set start</option><option value="destination">Set destination</option><option value="via">Add stop</option></select></label>
+      <label><span>Use result to</span><select value={target} onChange={(event) => setTarget(event.target.value)}>{target.startsWith("replace:") ? <option value={target}>Replace selected stop</option> : null}<option value="explore">Explore place</option><option value="origin">Set start</option><option value="destination">Set destination</option><option value="via">Add stop</option></select></label>
     </div>
     <div className={styles.discovery}>
       <button type="button" aria-expanded={categoriesOpen && expanded} aria-controls="planner-category-controls" onClick={() => { setCategoriesOpen(!categoriesOpen); setExpanded(true); requestAnimationFrame(() => document.getElementById("planner-panel-content")?.scrollTo({ top: 0 })); }}><SlidersHorizontal size={16} aria-hidden="true" />Categories · {selectedCategories.length}/{categories.length}</button>
-      <button type="button" disabled={!!sketch || !mapMoved} onClick={() => { setSearchedView(viewport); setMessage("Places updated for this area of the map."); }}>Search this area</button>
-      <button type="button" disabled={!path.length} onClick={() => { setFocus(null); setFitPoints(roadRoute ? routePoints(roadRoute) : [...path]); }}>Show full route</button>
+      <button type="button" disabled={nearbyMode || !!sketch || !mapMoved} onClick={() => { setSearchedView(viewport); setMessage("Places updated for this area of the map."); }}>Search this area</button>
+      <button type="button" disabled={!path.length} onClick={() => fitMap(roadRoute ? routePoints(roadRoute) : [...path])}>Show full route</button>
       <button type="button" className={styles.settingsButton} aria-label="Map options" aria-expanded={settingsOpen && expanded} aria-controls="planner-settings" onClick={() => { setSettingsOpen(!settingsOpen); setExpanded(true); requestAnimationFrame(() => document.getElementById("planner-panel-content")?.scrollTo({ top: 0 })); }}><Settings2 size={16} aria-hidden="true" /><span>Map options</span></button>
     </div>
+    {nearbyMode || location.active || locationIntent || locationUsed || location.permission === "denied" ? <PlannerLocationControls location={location} prompt={!!locationIntent} following={following} nearby={nearbyMode && nearbyEnabled} radius={nearbyRadius} detailsContainer={locationAttention ? locationFront : locationBack} onReveal={() => setExpanded(true)} onEnable={enableLocation} onContinue={stopLocation} onRequest={() => { setLocationIntent(nearbyMode ? "nearby" : "show"); setExpanded(true); }} onShow={() => requestLocation("show")} onFollow={() => requestLocation("follow")} onStopFollowing={pauseFollowing} onStop={stopLocation} onNearby={() => requestLocation("nearby")} onRadius={setNearbyRadius} /> : null}
     <p className={styles.actionStatus} role="status">{message}</p>
     <div className={styles.mainGrid} data-expanded={expanded}>
       <div className={styles.mapColumn}>
-        <PlannerMap routes={roadRouting.routes} selectedRouteId={roadRoute?.id ?? null} key={`${engine}-${basemap}`} engine={engine} basemap={basemap} features={features} selectedId={selectedId} focus={focus} position={location.position} stops={draft.stops} sketch={sketch} fitPoints={fitPoints} view={hasViewport ? viewport : null} onViewport={onViewport} onSelect={selectFromMap} onSkip={() => { setExpanded(true); requestAnimationFrame(() => document.getElementById("planner-panel-content")?.focus({ preventScroll: true })); }} />
+        <PlannerMap routes={roadRouting.routes} selectedRouteId={roadRoute?.id ?? null} key={`${engine}-${basemap}`} engine={engine} basemap={basemap} features={features} selectedId={selectedId} focus={focus} position={currentPosition} following={following} locateRequest={currentPosition && locate.session === location.session ? locate.revision : 0} onInteraction={pauseFollowing} stops={draft.stops} sketch={sketch} fitPoints={fitPoints} view={hasViewport ? viewport : null} onViewport={onViewport} onSelect={selectFromMap} onSkip={() => { setExpanded(true); requestAnimationFrame(() => document.getElementById("planner-panel-content")?.focus({ preventScroll: true })); }} />
         <p className={styles.mapCaption}>{roadRoute ? `${roadRoute.provenance === "synthetic-test" ? "TEST RESPONSE · not a real driving route" : "Driving route · blue selected / grey alternatives"} · ${routeCredits[roadRoute.provider].attribution}` : sketch ? "STRAIGHT-LINE PREVIEW · not a road route or driving detour." : dataset === "fixtures" ? "TEST DATA · invented places · no calculated road routes." : "© Kartverket / © OpenStreetMap contributors · mapped reference points, not verified access. No road routing."} Zoom {Math.floor(viewport.zoom)}.</p>
       </div>
       <aside className={styles.sidebar} aria-label="Explore places and plan your route">
@@ -177,8 +229,9 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
           <button type="button" className={styles.panelToggle} title={expanded ? "Collapse planner panel" : "Expand planner panel"} aria-label={expanded ? "Collapse planner panel" : "Expand planner panel"} aria-expanded={expanded} aria-controls="planner-panel-content" onClick={() => setExpanded(!expanded)}>{expanded ? <PanelLeftClose size={17} aria-hidden="true" /> : <PanelLeftOpen size={17} aria-hidden="true" />}</button>
         </div>
         <div id="planner-panel-content" className={styles.panelScroll} data-workspace-scroll tabIndex={0} role="region" aria-label="Planner panel content" hidden={!expanded}>
-          <nav className={`${styles.modes} ${styles.panelModes}`} aria-label="Planner journeys in compact layout">{modes.map(([id, name]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => changeMode(id)}>{name}</button>)}</nav>
+          <div ref={setLocationFront} />
           <div ref={setSearchContainer} />
+          <nav className={`${styles.modes} ${styles.panelModes}`} aria-label="Planner journeys in compact layout">{modes.map(([id, name]) => <button key={id} type="button" aria-pressed={mode === id} onClick={() => changeMode(id)}>{name}</button>)}</nav>
           <section id="planner-category-controls" className={styles.categoryPanel} hidden={!categoriesOpen} aria-label="Category filters">
             <div className={styles.panelHeading}><h3>Discover along the coast</h3><button type="button" aria-label="Close category filters" title="Close category filters" onClick={() => setCategoriesOpen(false)}><X size={16} aria-hidden="true" /></button></div>
             <fieldset className={styles.filters}><legend>POI categories</legend><div><button type="button" onClick={() => setSelectedCategories([...categories])}>Show all categories</button><button type="button" onClick={() => setSelectedCategories([])}>Clear categories</button>{categories.map((category) => <button key={category} type="button" aria-pressed={selectedCategories.includes(category)} onClick={() => setSelectedCategories((current) => current.includes(category) ? current.filter((value) => value !== category) : [...current, category])}><CategoryIcon category={category} />{categoryLabels[category]}</button>)}</div></fieldset>
@@ -189,24 +242,26 @@ export function PlannerWorkspace({ engine, onEngineChange }: { engine: MapEngine
               <label>Map engine<select value={engine} onChange={(event) => onEngineChange(event.target.value as MapEngine)}><option value="leaflet">Leaflet · Kartverket preferred</option><option value="maplibre">MapLibre · OpenFreeMap alternative</option></select></label>
               {engine === "leaflet" ? <label>Basemap<select value={basemap} onChange={(event) => setBasemap(event.target.value as RasterBasemap)}>{Object.entries(basemaps).map(([id, value]) => <option key={id} value={id}>{value.label}</option>)}</select></label> : <p>Natural land cover. No DEM terrain or live overlays.</p>}
               <label>{sketch || roadCorridor && roadRoute ? "Corridor width each side" : "Discovery radius"}<select value={radius} onChange={(event) => setRadius(Number(event.target.value))}>{[1, 5, 15, 25].map((value) => <option key={value} value={value}>{value} km</option>)}</select></label>
-              <button type="button" onClick={() => { setFocus(null); setFitPoints([[11.8, 65.3], [13.4, 66.45]]); }}>Show Helgeland pilot</button>
-              <button type="button" onClick={() => { setFocus(null); setFitPoints([[12.95, 67.85], [13.65, 68.25]]); }}>Show Lofoten pilot</button>
-              <button type="button" onClick={location.active ? location.stop : location.start}><LocateFixed size={16} aria-hidden="true" />{location.active ? "Stop location" : "Start location"}</button>
-              {location.position ? <button type="button" onClick={() => { setFitPoints(null); setFocus([...location.position!.coordinates]); }}>Show current position</button> : null}
-            </div><p role="status">{location.status} Permission required; latest fix in memory only. No history or automatic follow.</p>
+              <button type="button" onClick={() => fitMap([[11.8, 65.3], [13.4, 66.45]])}>Show Helgeland pilot</button>
+              <button type="button" onClick={() => fitMap([[12.95, 67.85], [13.65, 68.25]])}>Show Lofoten pilot</button>
+              {!location.active ? <button type="button" onClick={() => setLocationIntent("show")}><LocateFixed size={16} aria-hidden="true" />Start location</button> : null}
+              {currentPosition ? <button type="button" onClick={() => requestLocation("show")}>Show current position</button> : null}
+            </div><p>Permission required; latest fix in memory only. Follow is optional and stops when you move the map.</p>
           </section>
-          {panel === "itinerary" ? <><ItineraryPanel draft={draft} dispatch={dispatch} onSearch={searchFor} selectedId={selectedId} onSelect={(place) => selectPlace(place, false, "itinerary")} onLocate={(place) => selectPlace(place, true, "itinerary")} onMessage={setMessage} corridor={corridor} onCorridor={setCorridor} radius={radius} hasRoadRoute={!!roadRoute} /><RoadRoutePanel routing={roadRouting} corridor={roadCorridor} onCorridor={setRoadCorridor} onFit={(points) => { setFocus(null); setFitPoints(points); }} /><TripWeather stops={draft.stops} /> </> : <>
+          {panel === "itinerary" ? <><ItineraryPanel draft={draft} dispatch={dispatch} onSearch={searchFor} selectedId={selectedId} onSelect={(place) => selectPlace(place, false, "itinerary")} onLocate={(place) => selectPlace(place, true, "itinerary")} onMessage={setMessage} corridor={corridor} onCorridor={(value) => { setCorridor(value); if (value && nearbyMode) { setMode("explore"); pauseFollowing(); } }} radius={radius} hasRoadRoute={!!roadRoute} /><RoadRoutePanel routing={roadRouting} corridor={roadCorridor} onCorridor={(value) => { setRoadCorridor(value); if (value && nearbyMode) { setMode("explore"); pauseFollowing(); } }} onFit={fitMap} /><TripWeather stops={draft.stops} /> </> : <>
             {mode === "scenic" ? <ScenicPanel hasStops={draft.stops.length > 0} onImport={loadJourney} /> : null}
-            {mode === "assist" ? <AssistPanel /> : null}
             {selected ? <><PlaceDetails place={selected} outside={outside} repeated={draft.stops.some((stop) => stop.place.id === selected.id)} allowRepeat={allowRepeat} onRepeat={setAllowRepeat} onAdd={() => addPlace(selected)} full={draft.stops.length >= 8} onClose={() => { setSelectedId(null); document.getElementById("results-heading")?.focus({ preventScroll: true }); }} /><button type="button" className={styles.locatePlace} onClick={() => selectPlace(selected, true)}>Show selected place on map</button></> : null}
-            <section id="planner-results" className={styles.results} aria-labelledby="results-heading"><div className={styles.panelHeading}><h3 id="results-heading" tabIndex={-1}>Along the way</h3><span>{features.length} {dataset === "fixtures" ? "samples" : "places"}</span></div>
-              <p role="status" className={styles.resultStatus}>{!query ? "No valid map area selected." : !result ? dataset === "real" ? "Loading downloaded places…" : "Loading sample results…" : `${result.status === "unavailable" ? "Unavailable · " : ""}${result.message}`}</p>
+            <section id="planner-results" className={styles.results} aria-labelledby="results-heading"><div className={styles.panelHeading}><h3 id="results-heading" tabIndex={-1}>{nearbyMode ? "Nearby places" : "Along the way"}</h3><span>{features.length} {dataset === "fixtures" ? "samples" : "places"}</span></div>
+              {nearbyMode && nearbyResult ? <p role="status" className={styles.resultStatus}>{nearbyResult.status === "error" ? "Dataset unavailable." : nearbyResult.message.startsWith("Regional dataset") ? "Regional dataset unavailable in part." : nearbyResult.message.startsWith("Limited regional") ? "Limited regional coverage." : !nearbyResult.total ? "No matching records in the available data." : `Within ${nearbyRadius} km · straight-line distances.`}</p> : <p role="status" className={styles.resultStatus}>{nearbyMode ? !nearbyEnabled || !currentPosition ? "Nearby discovery needs a fresh location fix. Enable location to begin, or use Explore to plan without location." : !result ? "Loading regional downloaded records…" : result.message : !query ? "No valid map area selected." : !result ? dataset === "real" ? "Loading downloaded places…" : "Loading sample results…" : `${result.status === "unavailable" ? "Unavailable · " : ""}${result.message}`}</p>}
               {dataset === "real" && dataPartial ? <p role="status">Some regional data could not load. Available places and your route are kept. <button type="button" onClick={() => setRefresh((v) => v + 1)}>Retry regional data</button></p> : null}
               {result && result.status !== "ready" ? <button type="button" onClick={() => setRefresh((value) => value + 1)}>Try again</button> : null}
               {result?.status === "ready" && !features.length ? <p>No places in this dataset match the current view, zoom or filters. Zoom in for services. This does not establish that real facilities are absent.</p> : null}
-              <ul className={styles.resultList}>{features.map((place) => <li key={place.id}><button type="button" aria-pressed={selectedId === place.id} onClick={() => selectPlace(place, false)}><span className={styles.resultIcon} style={{ backgroundColor: categoryColors[place.category] }}><CategoryIcon category={place.category} /></span><span><small>{categoryLabels[place.category]} · {place.provenance === "synthetic-fixture" ? "TEST DATA" : place.provenance === "kartverket-ssr" ? "KARTVERKET" : "OSM SNAPSHOT"}</small><strong>{displayPlaceName(place)}</strong>{roadCorridor && proximity ? <small>{proximity(place.coordinates, radius)?.toFixed(1)} km from selected route · not driving distance</small> : query?.corridor ? <small>{distanceToPathKm(place.coordinates, query.corridor.coordinates).toFixed(1)} km from straight-line preview · not driving distance</small> : query?.area ? <small>{distanceKm(place.coordinates, query.area.center).toFixed(1)} km from map centre</small> : null}</span></button></li>)}</ul>
+              <ul className={styles.resultList}>{features.map((place) => <li key={place.id}><button type="button" aria-pressed={selectedId === place.id} onClick={() => selectPlace(place, false)}><span className={styles.resultIcon} style={{ backgroundColor: categoryColors[place.category] }}><CategoryIcon category={place.category} /></span><span><small>{categoryLabels[place.category]} · {place.provenance === "synthetic-fixture" ? "TEST DATA" : place.provenance === "kartverket-ssr" ? "KARTVERKET" : "OSM SNAPSHOT"}</small><strong>{displayPlaceName(place)}</strong>{nearbyMode && nearbyResult?.distances.has(place.id) ? <small>{nearbyResult.distances.get(place.id)!.km.toFixed(2)} km straight-line from GPS · {nearbyResult.distances.get(place.id)!.geometry ? "nearest mapped segment, not an entrance" : "reference point"}</small> : roadCorridor && proximity ? <small>{proximity(place.coordinates, radius)?.toFixed(1)} km from selected route · not driving distance</small> : query?.corridor ? <small>{distanceToPathKm(place.coordinates, query.corridor.coordinates).toFixed(1)} km from straight-line preview · not driving distance</small> : query?.area ? <small>{distanceKm(place.coordinates, query.area.center).toFixed(1)} km from map centre</small> : null}</span></button></li>)}</ul>
             </section>
           </>}
+          {nearbyMode && nearbyResult ? <details className={styles.nearbyCoverage}><summary>Coverage, sources and distance limits</summary><p>{nearbyResult.message}</p></details> : null}
+          {mode === "assist" ? <AssistPanel /> : null}
+          <div ref={setLocationBack} />
           <PlannerNotes dataset={dataset} scenario={scenario} onDataset={setDataset} onScenario={setScenario} />
         </div>
       </aside>
